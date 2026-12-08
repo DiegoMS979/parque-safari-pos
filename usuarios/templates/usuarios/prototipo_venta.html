@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>Venta rápida | Parque Safari POS</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #edf3ee;
+            color: #18372a;
+        }
+
+        .encabezado {
+            background: #194c38;
+            color: white;
+            padding: 22px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .encabezado h1 {
+            font-size: 26px;
+            margin: 0;
+        }
+
+        .encabezado a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .contenido {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 25px;
+            padding: 30px;
+            max-width: 1650px;
+            margin: auto;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 18px;
+            padding: 25px;
+            box-shadow: 0 8px 30px #0000000b;
+        }
+
+        .subtitulo {
+            color: #6a7b70;
+            font-size: 14px;
+        }
+
+        .productos {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 22px;
+        }
+
+        .producto {
+            background: #eff7f1;
+            border: 2px solid #d6e8db;
+            border-radius: 14px;
+            min-height: 115px;
+            padding: 18px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .producto:hover,
+        .producto:focus-visible {
+            border-color: #26714d;
+            background: #e2f2e7;
+        }
+
+        .producto strong {
+            font-size: 18px;
+        }
+
+        .producto span {
+            color: #167245;
+            font-weight: bold;
+            font-size: 21px;
+        }
+
+        .producto small {
+            color: #667c6d;
+        }
+
+        .fila-pedido {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 15px 0;
+            border-bottom: 1px solid #e2e9e3;
+        }
+
+        .fila-pedido strong {
+            display: block;
+        }
+
+        .fila-pedido small {
+            color: #65766b;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .controles {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .controles button {
+            border: 0;
+            background: #e3efe6;
+            min-width: 42px;
+            min-height: 42px;
+            border-radius: 9px;
+            font-size: 21px;
+            cursor: pointer;
+        }
+
+        .total {
+            display: flex;
+            justify-content: space-between;
+            padding: 22px 0;
+            border-top: 2px solid #d9e5dc;
+            margin-top: 15px;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 20px 0 8px;
+        }
+
+        select,
+        textarea {
+            width: 100%;
+            border: 1px solid #c9d8ce;
+            border-radius: 9px;
+            padding: 13px;
+            font-family: inherit;
+            font-size: 16px;
+        }
+
+        textarea {
+            min-height: 85px;
+            resize: vertical;
+        }
+
+        .confirmar {
+            width: 100%;
+            min-height: 58px;
+            background: #216646;
+            color: white;
+            border: 0;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+
+        .confirmar:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .mensaje {
+            margin-top: 15px;
+            padding: 15px;
+            background: #e6f4e9;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .mensaje.error {
+            background: #fdebea;
+            color: #9f2525;
+        }
+
+        .mensaje.exito {
+            background: #e6f4e9;
+            color: #155c39;
+        }
+
+        @media (max-width: 900px) {
+            .contenido {
+                grid-template-columns: 1fr;
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .productos {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="encabezado">
+    <h1>PARQUE SAFARI | Venta rápida</h1>
+
+    <div style="display: flex; gap: 12px; align-items: center;">
+        <a href="/pagos/" style="
+            background: white;
+            color: #194c38;
+            padding: 10px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        ">
+            Ir a cobros
+        </a>
+        
+
+        <a href="{% url 'usuarios:cajero' %}">
+            Volver al panel
+        </a>
+    </div>
+</header>
+
+<main class="contenido">
+
+    <!-- CATALOGO DE PRODUCTOS -->
+    <section class="panel">
+
+        <h2>Seleccionar productos</h2>
+
+        <p class="subtitulo">
+            Catálogo de productos activos · MySQL
+        </p>
+
+        <div class="productos" id="productos">
+            {% for producto in productos %}
+                <button
+                    class="producto"
+                    type="button"
+                    data-id="{{ producto.id }}"
+                    data-precio="{{ producto.precio }}"
+                    data-nombre="{{ producto.nombre }}"
+                    data-destino="{{ producto.get_destino_display }}">
+                    <strong>{{ producto.nombre }}</strong>
+                    <span class="precio-producto"></span>
+                    <small>{{ producto.get_destino_display }}</small>
+                </button>
+            {% empty %}
+                <p class="subtitulo">No hay productos activos disponibles.</p>
+            {% endfor %}
+        </div>
+
+    </section>
+
+    <!-- PEDIDO ACTUAL -->
+    <section class="panel">
+
+        <h2>Pedido actual</h2>
+
+        <p class="subtitulo">
+            Agrega productos y modifica sus cantidades.
+        </p>
+
+        <label for="tipoVenta">Tipo de venta</label>
+
+        <select id="tipoVenta">
+            <option value="rapida">Venta rápida</option>
+            <option value="mesa">Venta asociada a mesa</option>
+        </select>
+
+        <div id="selectorMesa" hidden>
+
+            <label for="mesa">Mesa</label>
+
+            <select id="mesa">
+                {% for mesa in mesas %}
+                    <option value="{{ mesa.codigo }}">Mesa {{ mesa.codigo }}</option>
+                {% empty %}
+                    <option value="">Sin mesas habilitadas</option>
+                {% endfor %}
+            </select>
+
+        </div>
+
+        <div id="pedido">
+            <p class="subtitulo">
+                Todavía no hay productos.
+            </p>
+        </div>
+
+        <div class="total">
+            <span>Total</span>
+            <span id="total">$0</span>
+        </div>
+
+        <label for="observaciones">
+            Instrucciones especiales
+        </label>
+
+        <textarea
+            id="observaciones"
+            maxlength="250"
+            placeholder="Ejemplo: sin cebolla">
+        </textarea>
+
+        <button
+            class="confirmar"
+            id="confirmar"
+            type="button"
+            disabled>
+            Confirmar pedido
+        </button>
+
+        <div
+            id="mensaje"
+            class="mensaje"
+            role="status"
+            aria-live="polite">
+        </div>
+
+    </section>
+
+</main>
+
+<!-- Django genera el token CSRF para el envío POST seguro. -->
+<form id="csrfForm" hidden>{% csrf_token %}</form>
+
+<script>
+    // Catálogo y mesas: los datos los renderiza Django desde MySQL.
+    // Nunca se envía el precio del navegador; Django lo calcula nuevamente.
+
+    const carrito = new Map();
+    const formatoCLP = new Intl.NumberFormat("es-CL", {
+        style: "currency",
+        currency: "CLP",
+        maximumFractionDigits: 0
+    });
+
+    const contenedorPedido = document.getElementById("pedido");
+    const totalElemento = document.getElementById("total");
+    const confirmar = document.getElementById("confirmar");
+    const mensaje = document.getElementById("mensaje");
+    const tipoVenta = document.getElementById("tipoVenta");
+    const selectorMesa = document.getElementById("selectorMesa");
+    const mesa = document.getElementById("mesa");
+    const observaciones = document.getElementById("observaciones");
+    const csrfToken = document.querySelector(
+        '#csrfForm [name="csrfmiddlewaretoken"]'
+    ).value;
+    let enviando = false;
+
+    function crearElemento(etiqueta, texto, clase = "") {
+        const elemento = document.createElement(etiqueta);
+        elemento.textContent = texto;
+        if (clase) elemento.className = clase;
+        return elemento;
+    }
+
+    function mostrarMensaje(texto, tipo = "exito") {
+        mensaje.textContent = texto;
+        mensaje.className = "mensaje " + tipo;
+        mensaje.style.display = "block";
+    }
+
+    function ocultarMensaje() {
+        mensaje.style.display = "none";
+    }
+
+    function agregarProducto(producto) {
+        if (enviando) return;
+        const existente = carrito.get(producto.id);
+        if (existente) {
+            existente.cantidad += 1;
+        } else {
+            carrito.set(producto.id, {...producto, cantidad: 1});
+        }
+        ocultarMensaje();
+        actualizarPedido();
+    }
+
+    function cambiarCantidad(id, variacion) {
+        if (enviando) return;
+        const producto = carrito.get(id);
+        if (!producto) return;
+        producto.cantidad += variacion;
+        if (producto.cantidad <= 0) carrito.delete(id);
+        ocultarMensaje();
+        actualizarPedido();
+    }
+
+    function actualizarPedido() {
+        contenedorPedido.replaceChildren();
+        let total = 0;
+
+        if (carrito.size === 0) {
+            contenedorPedido.appendChild(
+                crearElemento("p", "Todavía no hay productos.", "subtitulo")
+            );
+        }
+
+        for (const producto of carrito.values()) {
+            const fila = crearElemento("div", "", "fila-pedido");
+            const detalle = document.createElement("div");
+            detalle.appendChild(crearElemento("strong", producto.nombre));
+            detalle.appendChild(crearElemento(
+                "small", formatoCLP.format(producto.precio * producto.cantidad)
+            ));
+
+            const controles = crearElemento("div", "", "controles");
+            const menos = crearElemento("button", "−");
+            menos.type = "button";
+            menos.disabled = enviando;
+            menos.setAttribute("aria-label", "Quitar una unidad de " + producto.nombre);
+            menos.onclick = () => cambiarCantidad(producto.id, -1);
+
+            const cantidad = crearElemento("strong", String(producto.cantidad));
+            const mas = crearElemento("button", "+");
+            mas.type = "button";
+            mas.disabled = enviando;
+            mas.setAttribute("aria-label", "Agregar una unidad de " + producto.nombre);
+            mas.onclick = () => cambiarCantidad(producto.id, 1);
+
+            controles.append(menos, cantidad, mas);
+            fila.append(detalle, controles);
+            contenedorPedido.appendChild(fila);
+            total += producto.precio * producto.cantidad;
+        }
+
+        totalElemento.textContent = formatoCLP.format(total);
+        confirmar.disabled = enviando || carrito.size === 0 ||
+            (tipoVenta.value === "mesa" && !mesa.value);
+    }
+
+    // Cada tarjeta de producto fue renderizada por Django desde MySQL.
+    document.querySelectorAll("#productos .producto").forEach(boton => {
+        const producto = {
+            id: Number(boton.dataset.id),
+            nombre: boton.dataset.nombre,
+            precio: Number(boton.dataset.precio),
+            destino: boton.dataset.destino
+        };
+        boton.querySelector(".precio-producto").textContent =
+            formatoCLP.format(producto.precio);
+        boton.addEventListener("click", () => agregarProducto(producto));
+    });
+
+    tipoVenta.addEventListener("change", () => {
+        selectorMesa.hidden = tipoVenta.value !== "mesa";
+        ocultarMensaje();
+        actualizarPedido();
+    });
+    mesa.addEventListener("change", actualizarPedido);
+
+    confirmar.addEventListener("click", async () => {
+        if (enviando || carrito.size === 0) return;
+
+        const esMesa = tipoVenta.value === "mesa";
+        if (esMesa && !mesa.value) {
+            mostrarMensaje("Debes seleccionar una mesa habilitada.", "error");
+            return;
+        }
+
+        const datos = {
+            tipo: esMesa ? "MESA" : "RAPIDA",
+            mesa_codigo: esMesa ? mesa.value : null,
+            observaciones: observaciones.value.trim(),
+            items: Array.from(carrito.values(), producto => ({
+                producto_id: producto.id,
+                cantidad: producto.cantidad,
+                instrucciones: ""
+            }))
+        };
+
+        enviando = true;
+        confirmar.textContent = "Registrando pedido...";
+        actualizarPedido();
+
+        try {
+            const respuesta = await fetch(window.location.pathname, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify(datos)
+            });
+
+            const tipoRespuesta = respuesta.headers.get("content-type") || "";
+            const resultado = tipoRespuesta.includes("application/json")
+                ? await respuesta.json()
+                : null;
+
+            if (!respuesta.ok || !resultado?.ok) {
+                throw new Error(resultado?.error ||
+                    `No se pudo registrar el pedido (HTTP ${respuesta.status}).`);
+            }
+
+            carrito.clear();
+            observaciones.value = "";
+            mostrarMensaje(
+                `Pedido #${resultado.pedido_id} registrado en MySQL. ` +
+                `Total: ${formatoCLP.format(resultado.total)}. ` +
+                `Las comandas se enviaron a Cocina/Barra según corresponda. ` +
+                `No se ha efectuado un cobro.`,
+                "exito"
+            );
+        } catch (error) {
+            mostrarMensaje(
+                error instanceof TypeError
+                    ? "No se pudo confirmar la respuesta del servidor. " +
+                      "Antes de reintentar, revisa Pedidos en el administrador para evitar duplicados."
+                    : error.message,
+                "error"
+            );
+        } finally {
+            enviando = false;
+            confirmar.textContent = "Confirmar pedido";
+            actualizarPedido();
+        }
+    });
+
+    selectorMesa.hidden = tipoVenta.value !== "mesa";
+    actualizarPedido();
+</script>
+
+</body>
+</html>

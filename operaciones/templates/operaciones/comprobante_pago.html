@@ -1,0 +1,32 @@
+{% load moneda %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pago confirmado | Parque Safari POS</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#edf3ee;color:#173a2c;font:16px Arial,Helvetica,sans-serif}
+    header{background:#194c38;color:white;padding:21px 5%}header h1{margin:0;font-size:24px}
+    main{max-width:760px;margin:30px auto;padding:0 16px}.card{background:white;border:1px solid #d4e2d7;border-radius:18px;padding:31px}
+    .ok{display:inline-block;background:#dcf3e3;color:#105f35;padding:9px 14px;border-radius:20px;font-weight:bold}
+    .fila{display:flex;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid #e0e9e2}
+    .total{font-size:29px;font-weight:bold}.muted{color:#617869}.btn{display:inline-block;margin-top:24px;background:#216748;color:white;border-radius:11px;padding:13px 20px;text-decoration:none;font-weight:bold}
+    @media print{header,.btn{display:none}body{background:white}.card{border:0}}
+  </style>
+</head>
+<body><header><h1>PARQUE SAFARI | Comprobante de pago</h1></header>
+<main><section class="card">
+  <span class="ok">Pago registrado</span><h2>Pedido #{{ pago.pedido.pk }}</h2>
+  <p class="muted">{% if pago.pedido.mesa %}Mesa {{ pago.pedido.mesa.codigo }} liberada{% else %}Venta rápida cerrada{% endif %} · {{ pago.pagado_en|date:'d/m/Y H:i' }}</p>
+  <div class="fila"><span>Pago #</span><strong>{{ pago.pk }}</strong></div>
+  <div class="fila"><span>Cajero</span><strong>{{ pago.cajero.username }}</strong></div>
+  <div class="fila"><span>Turno de caja</span><strong>#{{ pago.turno_id }}</strong></div>
+  <div class="fila"><span>Medio de pago</span><strong>{{ pago.get_medio_display }}</strong></div>
+  <div class="fila total"><span>Total cobrado</span><strong>{{ pago.monto|clp }}</strong></div>
+  {% if pago.medio == 'EFECTIVO' %}
+  <div class="fila"><span>Efectivo recibido</span><strong>{{ pago.efectivo_recibido|clp }}</strong></div>
+  <div class="fila"><span>Vuelto entregado</span><strong>{{ pago.vuelto|clp }}</strong></div>
+  {% endif %}
+  <p class="muted">Este comprobante corresponde a un registro interno del sistema; no sustituye los documentos tributarios que correspondan.</p>
+  <a class="btn" href="{% url 'pagos:lista' %}">Cobrar otro pedido</a>
+</section></main></body></html>

@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión | Parque Safari POS</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: #eef3f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .contenedor {
+            width: 100%;
+            max-width: 950px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 50px #00000018;
+        }
+
+        .presentacion {
+            background: linear-gradient(145deg, #173e30, #2f7954);
+            color: white;
+            padding: 60px 45px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .presentacion h1 {
+            font-size: 38px;
+            margin-bottom: 12px;
+        }
+
+        .presentacion p {
+            font-size: 17px;
+            line-height: 1.6;
+            color: #deeee4;
+        }
+
+        .acceso {
+            padding: 65px 45px;
+        }
+
+        .acceso h2 {
+            font-size: 29px;
+            color: #173e30;
+            margin-bottom: 10px;
+        }
+
+        .subtitulo {
+            color: #66736c;
+            margin-bottom: 32px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 9px;
+            color: #263a30;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #c9d5ce;
+            border-radius: 9px;
+            font-size: 16px;
+            margin-bottom: 23px;
+        }
+
+        input:focus {
+            outline: 2px solid #2f7954;
+            border-color: transparent;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: #236447;
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #194b35;
+        }
+
+        .error {
+            background: #fff1f0;
+            color: #a52a25;
+            padding: 13px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .pie {
+            margin-top: 30px;
+            text-align: center;
+            color: #7c8981;
+            font-size: 13px;
+        }
+
+        @media (max-width: 700px) {
+            .contenedor {
+                grid-template-columns: 1fr;
+            }
+
+            .presentacion, .acceso {
+                padding: 35px 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="contenedor">
+
+        <section class="presentacion">
+            <h1>PARQUE SAFARI</h1>
+            <p>Sistema de Gestión de Ventas</p>
+            <p>
+                Plataforma de administración,
+                caja y atención de pedidos.
+            </p>
+        </section>
+
+        <section class="acceso">
+            <h2>Bienvenido</h2>
+            <p class="subtitulo">
+                Ingresa tus credenciales para continuar.
+            </p>
+
+            {% if form.errors %}
+                <div class="error" role="alert">
+                    Usuario o contraseña incorrectos.
+                </div>
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <label for="id_username">
+                    Nombre de usuario
+                </label>
+                <input
+                    type="text"
+                    id="id_username"
+                    name="username"
+                    autocomplete="username"
+                    required
+                    autofocus
+                >
+
+                <label for="id_password">
+                    Contraseña
+                </label>
+                <input
+                    type="password"
+                    id="id_password"
+                    name="password"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button type="submit">
+                    Iniciar sesión
+                </button>
+
+                {% if next %}
+                    <input
+                        type="hidden"
+                        name="next"
+                        value="{{ next }}"
+                    >
+                {% endif %}
+            </form>
+
+            <p class="pie">
+                Acceso exclusivo para personal autorizado.
+            </p>
+        </section>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% extends "operaciones/usuarios_admin_base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+  <div class="headrow">
+    <div><h2>{{ titulo }}</h2><p class="sub">{{ descripcion }}</p></div>
+    <a class="btn alt" href="{% url 'admin_usuarios:listado' %}">Volver a trabajadores</a>
+  </div>
+  <section class="panel">
+    {% if form.non_field_errors %}<div class="errors">{{ form.non_field_errors }}</div>{% endif %}
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      <div class="formgrid">
+        {% for campo in form %}
+          {% if campo.name == 'is_active' %}
+            <div class="field checkbox">{{ campo }} {{ campo.label_tag }}</div>
+          {% else %}
+            <div class="field">
+              {{ campo.label_tag }}
+              {{ campo }}
+              {% if campo.help_text %}<div class="hint">{{ campo.help_text }}</div>{% endif %}
+              {% if campo.errors %}{{ campo.errors }}{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% if modo == 'clave' %}
+        <div class="info">La nueva contraseña se guardará cifrada mediante el mecanismo de Django. No se mostrará en el listado.</div>
+      {% elif modo == 'crear' %}
+        <div class="info">Comunica la contraseña inicial directamente al trabajador por un canal seguro. Esta primera versión todavía no exige cambiarla en el primer acceso.</div>
+      {% else %}
+        <div class="info">Desactivar una cuenta impide su inicio de sesión sin eliminar sus pedidos, ventas ni registros históricos.</div>
+      {% endif %}
+      <div class="form-actions">
+        <button class="btn" type="submit">{% if modo == 'crear' %}Crear trabajador{% elif modo == 'clave' %}Guardar contraseña{% else %}Guardar cambios{% endif %}</button>
+        <a class="btn alt" href="{% url 'admin_usuarios:listado' %}">Cancelar</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

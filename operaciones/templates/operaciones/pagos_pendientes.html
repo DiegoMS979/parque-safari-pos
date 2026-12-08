@@ -1,0 +1,84 @@
+{% load moneda %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cobrar pedidos | Parque Safari POS</title>
+  <style>
+    :root{--verde:#194c38;--verde2:#216748;--fondo:#edf3ee;--borde:#cfe0d4;--gris:#577267;--texto:#17372a}
+    *{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font:16px Arial,Helvetica,sans-serif}
+    header{background:var(--verde);color:#fff;padding:20px clamp(20px,4vw,58px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    header h1{font-size:25px;margin:0}header a{color:white;font-weight:bold}
+    main{max-width:1290px;margin:0 auto;padding:28px 22px}
+    .titulo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+    h2{margin:0;font-size:26px}p{line-height:1.5}.muted{color:var(--gris);font-size:14px}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px}
+    .stat{background:white;border:1px solid var(--borde);border-radius:13px;padding:16px}.stat span{color:var(--gris);font-size:13px;display:block;margin-bottom:9px}.stat strong{font-size:24px}
+    .panel{background:#fff;border-radius:16px;padding:22px;border:1px solid var(--borde)}
+    .cuentas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .cuenta{border:1px solid var(--borde);border-radius:12px;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+    .cuenta strong{font-size:20px}.cuenta small{color:var(--gris);display:block;margin-top:8px}
+    a.boton{display:inline-block;background:var(--verde2);color:white;border-radius:10px;padding:12px 18px;text-decoration:none;font-weight:bold}
+    .aviso{background:#e7f2ea;border:1px solid #bddbc6;border-radius:11px;padding:12px 16px;margin-bottom:18px}
+    @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cuentas{grid-template-columns:1fr}}
+    @media(max-width:500px){.stats{grid-template-columns:1fr}main{padding:18px 12px}}
+  </style>
+</head>
+<body>
+
+<header><h1>PARQUE SAFARI | Cobros</h1>
+
+
+<a href="/cajero/venta-demo/" style="
+    background: white;
+    color: #194c38;
+    padding: 10px 18px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+">
+    Volver a venta rápida
+</a>
+
+  <a href="{% url 'usuarios:cajero' %}">Volver al panel</a></header>
+<main>
+  <div class="titulo">
+
+<a href="/caja/cierre/" class="boton">
+    Cierre de caja
+</a>
+
+<a href="{% url 'consumos:inicio' %}" class="boton">
+    Anotar consumo interno
+</a>
+
+  <div><h2>Cuentas pendientes de pago</h2><p class="muted">Caja #{{ turno.pk }} · Cajero: {{ request.user.username }} · Fondo inicial: {{ turno.fondo_inicial|clp }}</p></div></div>
+  {% if messages %}{% for message in messages %}<div class="aviso" role="status">{{ message }}</div>{% endfor %}{% endif %}
+  <section class="stats" aria-label="Resumen de esta caja">
+    <div class="stat"><span>Fondo prestado</span><strong>{{ turno.fondo_inicial|clp }}</strong></div>
+    <div class="stat"><span>Ventas en efectivo</span><strong>{{ efectivo_ventas|clp }}</strong></div>
+    <div class="stat"><span>Tarjeta + transferencia</span><strong>{{ tarjeta_ventas|clp }} + {{ transferencia_ventas|clp }}</strong></div>
+    <div class="stat"><span>Efectivo esperado*</span><strong>{{ efectivo_esperado|clp }}</strong></div>
+  </section>
+  <div class="panel">
+    <h2 style="margin-bottom:17px">Pedidos por cobrar ({{ cuentas|length }})</h2>
+    {% if cuentas %}
+      <div class="cuentas">
+      {% for cuenta in cuentas %}
+        <div class="cuenta">
+          <div>
+            <strong>Pedido #{{ cuenta.pedido.pk }} {% if cuenta.pedido.mesa %}· Mesa {{ cuenta.pedido.mesa.codigo }}{% else %}· Venta rápida{% endif %}</strong>
+            <small>{{ cuenta.pedido.get_estado_display }} · Creado por {{ cuenta.pedido.creado_por.username }}</small>
+            <p style="margin:10px 0 0"><strong>{{ cuenta.total|clp }}</strong></p>
+          </div>
+          <a class="boton" href="{% url 'pagos:cobrar' cuenta.pedido.pk %}">Cobrar</a>
+        </div>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p>No hay pedidos pendientes de cobro.</p>
+    {% endif %}
+  </div>
+  <p class="muted">*Efectivo esperado = fondo inicial + ventas en efectivo de este turno. Este cálculo preliminar no incluye retiros, reposiciones ni devoluciones, que incorporaremos al módulo de cierre.</p>
+</main>
+</body></html>

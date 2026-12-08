@@ -1,0 +1,90 @@
+{% load moneda %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cobrar pedido #{{ pedido.pk }} | Parque Safari</title>
+  <style>
+    :root{--verde:#194c38;--verde2:#216748;--fondo:#edf3ee;--borde:#cfe0d4;--gris:#577267;--texto:#17372a}
+    *{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font:16px Arial,Helvetica,sans-serif}
+    header{background:var(--verde);color:white;padding:20px clamp(20px,4vw,52px);display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    header h1{margin:0;font-size:25px}header a{color:white;font-weight:bold}
+    main{max-width:1050px;margin:auto;padding:26px 16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+    .card{background:white;border:1px solid var(--borde);border-radius:17px;padding:26px;min-width:0}
+    h2{margin:0 0 18px;font-size:25px}.desc{color:var(--gris);font-size:14px}
+    .linea{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--borde);padding:15px 0}
+    .total{font-size:28px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:20px}
+    label{display:block;font-weight:bold;margin:17px 0 7px}
+    select,input[type=number]{width:100%;padding:12px;border:1px solid #bad1c2;border-radius:10px;font:inherit;color:inherit}
+    button{background:var(--verde2);color:white;font-weight:bold;font-size:16px;border:0;border-radius:11px;width:100%;padding:16px;cursor:pointer;margin-top:20px}
+    .error{background:#fff0e9;color:#842d1f;border:1px solid #eec7b8;border-radius:9px;padding:13px;margin-bottom:16px}
+    .warning{background:#fff5e6;border:1px solid #e9cc9f;border-radius:11px;padding:13px;margin:16px 0;line-height:1.5}
+    .confirmacion{display:flex;align-items:start;gap:9px;margin-top:14px}.confirmacion input{flex:0 0 auto;margin-top:4px}
+    .nota{color:var(--gris);font-size:13px;line-height:1.55}.vuelto{background:#edf7f1;border:1px solid #bde0c8;border-radius:11px;padding:12px;margin-top:15px}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}.card{padding:21px}}
+  </style>
+</head>
+<body>
+<header><h1>PARQUE SAFARI | Cobrar pedido</h1><a href="{% url 'pagos:lista' %}">Volver a cobros</a></header>
+<main>
+<div class="grid">
+  <section class="card">
+    <h2>Pedido #{{ pedido.pk }}</h2>
+    <p class="desc">{% if pedido.mesa %}Mesa {{ pedido.mesa.codigo }}{% else %}Venta rápida{% endif %} · Estado: {{ pedido.get_estado_display }}</p>
+    {% for d in detalles %}
+      <div class="linea"><div><strong>{{ d.cantidad }} × {{ d.producto.nombre }}</strong><div class="desc">Precio unitario: {{ d.precio_unitario|clp }}</div></div><strong>{% widthratio d.cantidad 1 d.precio_unitario as subtotal %}{{ subtotal|clp }}</strong></div>
+    {% empty %}<p>Este pedido todavía no tiene productos.</p>{% endfor %}
+    <div class="total"><strong>Total</strong><strong>{{ total|clp }}</strong></div>
+  </section>
+  <section class="card">
+    <h2>Registrar pago</h2>
+    {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+    {% if pedido.estado == 'CERRADO' or pedido.estado == 'ANULADO' %}
+      <div class="warning">Este pedido ya no está abierto para cobro.</div>
+      <a href="{% url 'pagos:lista' %}">Volver a los pedidos pendientes</a>
+    {% elif total <= 0 %}
+      <div class="warning">La cuenta no tiene importe cobrable.</div>
+    {% else %}
+    <form method="post" id="formCobrar">
+      {% csrf_token %}
+      <label for="medio">Medio de pago</label>
+      <select name="medio" id="medio" required>
+        {% for value, nombre in medios %}<option value="{{ value }}" {% if request.POST.medio == value %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select>
+      <div id="bloqueEfectivo">
+        <label for="recibido">Efectivo recibido (pesos)</label>
+        <input type="number" id="recibido" name="efectivo_recibido" min="{{ total }}" step="1" value="{{ request.POST.efectivo_recibido|default:total }}" required>
+        <div class="vuelto" aria-live="polite">Vuelto estimado: <strong id="vuelto">$0</strong></div>
+      </div>
+      {% if pedido.mesa and faltantes > 0 %}
+        <div class="warning">
+          <strong>Atención: {{ faltantes }} unidad(es) sin entrega registrada.</strong>
+          <p class="nota">Si cobras ahora, la mesa quedará libre. Confirma solo si verificaste que la atención terminó; las entregas pendientes no se eliminarán del historial.</p>
+          <label class="confirmacion"><input type="checkbox" name="confirmar_pendientes" value="si" {% if request.POST.confirmar_pendientes == 'si' %}checked{% endif %} required> Confirmo que deseo cobrar y liberar la mesa con entregas pendientes.</label>
+        </div>
+      {% endif %}
+      <button type="submit" id="btnCobrar">Confirmar pago y {% if pedido.mesa %}liberar mesa{% else %}cerrar pedido{% endif %}</button>
+      <p class="nota">Esta acción registrará un cobro real en MySQL y no puede repetirse para el mismo pedido. El pago se asociará a tu turno de caja.</p>
+    </form>
+    {% endif %}
+  </section>
+</div>
+</main>
+<script>
+(function(){
+  const medio=document.getElementById('medio'), bloque=document.getElementById('bloqueEfectivo'), recibido=document.getElementById('recibido'), vuelto=document.getElementById('vuelto');
+  if(!medio) return;
+  const total={{ total|default:0 }};
+  const fmt=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
+  function actualizar(){
+    const efectivo=medio.value==='EFECTIVO';
+    bloque.hidden=!efectivo;
+    recibido.required=efectivo;
+    const diferencia=(parseInt(recibido.value,10)||0)-total;
+    vuelto.textContent=efectivo?(diferencia<0?'Faltan '+fmt(-diferencia):fmt(diferencia)):'—';
+  }
+  medio.addEventListener('change',actualizar);recibido.addEventListener('input',actualizar);actualizar();
+  // No se modifican montos con JS: el servidor calcula y valida el total.
+})();
+</script>
+</body></html>

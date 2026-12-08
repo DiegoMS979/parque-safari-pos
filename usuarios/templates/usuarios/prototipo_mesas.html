@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mesas y pedidos | Parque Safari POS</title>
+  <style>
+    :root { --verde:#194c38; --verde2:#216646; --fondo:#edf3ee; --texto:#173a2c; --borde:#d4e2d7; --muted:#667b6c; --ambar:#a85d09; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--fondo); color:var(--texto); font-family:Arial,Helvetica,sans-serif; }
+    button,select,input,textarea { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    button:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid #5fba83; outline-offset:2px; }
+    header { background:var(--verde); color:white; padding:20px clamp(16px,3vw,42px); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    header h1 { margin:0; font-size:clamp(20px,2vw,28px); }
+    header a { color:white; font-weight:bold; text-decoration:none; }
+    header small { display:block; font-weight:normal; opacity:.9; margin-top:4px; }
+    main { max-width:1750px; margin:auto; padding:24px; }
+    .intro { display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:18px; }
+    .intro h2 { margin:0 0 6px; }
+    .intro p { color:var(--muted); margin:0; }
+    .demo { font-size:13px; border:1px solid #b9dbc7; border-radius:999px; padding:9px 14px; background:#e0f2e6; font-weight:bold; }
+    .estadisticas { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:22px; }
+    .estadistica { flex:1 1 150px; background:white; border:1px solid var(--borde); border-radius:13px; padding:14px 18px; }
+    .estadistica strong { font-size:25px; display:block; margin-top:5px; }
+    .estadistica span { font-size:13px; color:var(--muted); }
+    .columnas { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(380px,.88fr); gap:22px; align-items:start; }
+    .panel { background:white; border-radius:18px; padding:24px; box-shadow:0 8px 28px #10271c0b; min-width:0; }
+    .panel h3 { margin:0 0 8px; font-size:23px; }
+    .ayuda { color:var(--muted); font-size:14px; margin:4px 0 16px; line-height:1.45; }
+    .zona-control { display:flex; gap:12px; align-items:center; margin:18px 0; flex-wrap:wrap; }
+    .zona-control label { font-weight:bold; }
+    select,textarea { padding:12px; border:1px solid #c5d7cb; border-radius:10px; background:white; color:var(--texto); }
+    .zona-control select { min-width:130px; }
+    .leyenda { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+    .punto { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; background:#3c9960; }
+    .punto.ocupada { background:#d68d2f; }
+    .mesas { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:18px; }
+    .grupo-zona { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center;
+      margin:14px 0 1px; padding:9px 2px 8px; border-bottom:1px solid var(--borde);
+      font-size:16px; font-weight:bold; color:var(--verde); }
+    .grupo-zona:first-child { margin-top:0; }
+    .grupo-zona small { font-size:12px; color:var(--muted); font-weight:normal; }
+    .mesa { text-align:left; min-height:112px; padding:16px; border-radius:13px; background:#eff7f1; border:2px solid #cbe3d2; color:var(--texto); }
+    .mesa.ocupada { background:#fff5e7; border-color:#e5c393; }
+    .mesa.deshabilitada { opacity:.55; background:#ededed; border-color:#d4d4d4; }
+    .mesa.seleccionada { box-shadow:0 0 0 3px var(--verde2); }
+    .mesa strong { font-size:22px; display:block; }
+    .mesa span { font-size:13px; display:block; margin:8px 0 0; }
+    .mesa small { display:block; font-size:11px; margin-top:6px; color:var(--muted); }
+    .estado { display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:bold; background:#e3f1e8; }
+    .estado.activa { background:#fff0d6; color:#8a4b04; }
+    .cabecera-detalle { display:flex; justify-content:space-between; gap:14px; align-items:center; flex-wrap:wrap; }
+    .info { font-size:14px; line-height:1.55; color:var(--muted); margin:14px 0; }
+    .boton { min-height:45px; padding:11px 16px; border:0; border-radius:10px; font-weight:bold; background:var(--verde2); color:white; }
+    .boton.secundario { background:#e5f0e8; color:var(--verde); }
+    .boton.peligro { background:#fdece9; color:#a23425; }
+    .boton.pequeno { min-height:36px; padding:7px 10px; font-size:13px; }
+    .fila-acciones { display:flex; gap:9px; flex-wrap:wrap; margin:12px 0 20px; }
+    .separador { border:0; border-top:1px solid var(--borde); margin:20px 0; }
+    .titulo-sec { margin:20px 0 11px; font-size:18px; }
+    .catalogo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .producto { min-height:71px; padding:10px 12px; border:1px solid var(--borde); border-radius:11px; background:#f4f8f5; text-align:left; }
+    .producto strong,.producto small { display:block; }
+    .producto small { margin-top:5px; color:#337c54; font-weight:bold; }
+    .item { border-bottom:1px solid var(--borde); padding:12px 0; }
+    .item-nombre { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .item-nombre strong { font-size:16px; }
+    .item small { color:var(--muted); display:block; margin:5px 0 10px; }
+    .item-acciones { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .paso { min-height:37px; min-width:38px; border:0; border-radius:8px; background:#e4f1e8; font-size:19px; font-weight:bold; }
+    .item-acciones .boton { margin-left:auto; }
+    .total { display:flex; justify-content:space-between; align-items:center; font-size:23px; font-weight:bold; padding-top:18px; }
+    label.bloque { font-weight:bold; display:block; margin:16px 0 8px; }
+    textarea { width:100%; min-height:76px; resize:vertical; }
+    .registro { margin:0; padding-left:20px; color:#3f5949; line-height:1.8; font-size:13px; }
+    .transferir { display:flex; gap:8px; flex-wrap:wrap; }
+    .transferir select { flex:1; min-width:135px; }
+    #enviarRonda { width:100%; margin-top:12px; }
+    .aviso { background:#e7f3ea; border:1px solid #bedfc9; padding:11px 13px; border-radius:10px; font-size:14px; margin-top:14px; }
+    /* Confirmación visible incluso cuando el usuario está a mitad de la cuenta */
+    .toast-entrega { position:fixed; bottom:20px; right:20px; z-index:1000; max-width:min(410px,calc(100vw - 28px));
+      padding:15px 19px; border-radius:12px; background:#174d36; color:#fff; font-size:15px;
+      font-weight:600; box-shadow:0 10px 32px rgba(0,0,0,.18); }
+    .toast-entrega.error { background:#9d3123; }
+    .confirmacion-entrega { color:#167448 !important; font-weight:700; }
+    @media(max-width:620px) { .toast-entrega { bottom:12px; left:12px; right:12px; max-width:none; } }
+    .vacio { padding:15px 0; color:var(--muted); font-size:14px; }
+    [hidden] { display:none !important; }
+    @media(max-width:1100px){ .columnas { grid-template-columns:1fr; } .mesas { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+    @media(max-width:620px){ main { padding:12px; } .panel { padding:16px; } .mesas { grid-template-columns:repeat(2,minmax(0,1fr)); } .estadisticas { gap:7px; } .catalogo { grid-template-columns:1fr 1fr; } }
+    /* Liberación de mesas: acción contextual y diálogo de confirmación. */
+    .dialogo-liberar { width:min(530px,calc(100vw - 24px)); max-height:calc(100vh - 30px); overflow:auto;
+      padding:25px; border:1px solid var(--borde); border-radius:17px; color:var(--texto);
+      box-shadow:0 18px 60px #0004; }
+    .dialogo-liberar::backdrop { background:rgba(10,32,22,.56); }
+    .dialogo-liberar h3 { font-size:23px; margin:0 0 10px; }
+    .dialogo-liberar p { line-height:1.5; color:var(--muted); }
+    .dialogo-liberar label { font-weight:bold; display:block; margin:18px 0 8px; }
+    .dialogo-liberar textarea { min-height:90px; }
+    .dialogo-botones { display:flex; justify-content:flex-end; gap:9px; margin-top:17px; flex-wrap:wrap; }
+    .advertencia-liberacion { padding:12px; background:#fff4e7; border:1px solid #f3d4a2;
+      border-radius:10px; color:#68400d !important; }
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>PARQUE SAFARI | Mesas y pedidos</h1><small>Panel del Mesero · Gestión de cuentas</small></div>
+  <a href="{% url 'usuarios:mesero' %}">Volver al panel</a>
+</header>
+<main>
+  <div class="intro">
+    <div><h2>Gestión de mesas</h2><p>Selecciona una mesa para ocuparla, tomar pedidos y registrar entregas.</p></div>
+    <span class="demo">CONECTADO · Django + MySQL</span>
+  </div>
+  <div class="estadisticas" aria-live="polite">
+    <div class="estadistica"><span>Mesas libres</span><strong id="cuentaLibres">56</strong></div>
+    <div class="estadistica"><span>Mesas ocupadas</span><strong id="cuentaOcupadas">0</strong></div>
+    <div class="estadistica"><span>Unidades pendientes de entrega</span><strong id="cuentaPendientes">0</strong></div>
+  </div>
+  <div class="columnas">
+    <section class="panel" aria-labelledby="tituloMesas">
+      <h3 id="tituloMesas">Mapa de mesas</h3>
+      <p class="ayuda">Visualiza todas las mesas A1 a H7. Si lo necesitas, filtra por zona y selecciona una mesa.</p>
+      <div class="zona-control">
+        <label for="zona">Zona</label>
+        <select id="zona" aria-label="Seleccionar zona">
+          <option value="TODAS" selected>Todas las zonas (56 mesas)</option>
+          <option value="A">Zona A</option><option value="B">Zona B</option>
+          <option value="C">Zona C</option><option value="D">Zona D</option>
+          <option value="E">Zona E</option><option value="F">Zona F</option>
+          <option value="G">Zona G</option><option value="H">Zona H</option>
+        </select>
+        <button class="boton secundario pequeno" type="button" id="refrescar">Actualizar</button>
+        <div class="leyenda"><span><i class="punto"></i>Libre</span><span><i class="punto ocupada"></i>Ocupada</span></div>
+      </div>
+      <p class="ayuda" style="margin:0"><span id="mesasVisibles">56</span> de 56 mesas visibles.</p>
+      <div class="mesas" id="mesas"></div>
+      <p class="ayuda" style="margin-top:18px">Los estados y pedidos confirmados se guardan en MySQL. Los artículos sin enviar permanecen como borrador local.</p>
+    </section>
+    <section class="panel" aria-labelledby="tituloDetalle">
+      <div class="cabecera-detalle">
+        <h3 id="tituloDetalle">Mesa <span id="mesaActual">A1</span></h3>
+        <span class="estado" id="estadoMesa">Libre</span>
+      </div>
+      <div class="info" id="infoMesa">Esta mesa está disponible.</div>
+      <div class="fila-acciones">
+        <button class="boton" type="button" id="ocupar">Ocupar mesa</button>
+        <button class="boton peligro" type="button" id="liberarSinConsumo" hidden>□ Liberar sin consumo</button>
+        <button class="boton secundario" type="button" disabled title="El cierre se implementará con el cobro en Caja">Cerrar cuenta: requiere cobro</button>
+      </div>
+      <div id="operacion" hidden>
+        <hr class="separador">
+        <div class="aviso" style="margin:5px 0 10px" id="pedidoId">Sin cuenta</div>
+        <h4 class="titulo-sec">Agregar productos a una nueva ronda</h4>
+        <div class="catalogo" id="catalogo"></div>
+        <h4 class="titulo-sec">Cuenta acumulada (guardada en MySQL)</h4>
+        <div id="items"></div>
+        <div class="total"><span>Total de la cuenta</span><span id="total">$0</span></div>
+        <h4 class="titulo-sec">Nueva ronda todavía sin enviar</h4>
+        <div id="borrador"></div>
+        <div class="total"><span>Total nueva ronda</span><span id="totalRonda">$0</span></div>
+        <label class="bloque" for="notas">Indicaciones para los productos de esta ronda</label>
+        <textarea id="notas" maxlength="250" placeholder="Ejemplo: hamburguesa sin cebolla"></textarea>
+        <button class="boton" type="button" id="enviarRonda">Enviar nueva ronda a Cocina / Barra</button>
+        <h4 class="titulo-sec">Registro de entregas</h4>
+        <p class="ayuda">La entrega se registra en MySQL cuando Cocina o Barra marca el producto como listo.</p>
+        <ol class="registro" id="historial"></ol>
+        <hr class="separador">
+        <label class="bloque" for="destino">Trasladar pedido a otra mesa libre</label>
+        <div class="transferir">
+          <select id="destino" aria-label="Mesa de destino"></select>
+          <button class="boton secundario" type="button" id="trasladar">Trasladar cuenta</button>
+        </div>
+      </div>
+      <div class="aviso" role="status" aria-live="polite" id="aviso">Selecciona una mesa o inicia su ocupación.</div>
+    </section>
+  </div>
+</main>
+<div id="toastEntrega" class="toast-entrega" role="status" aria-live="polite" hidden></div>
+<dialog id="dialogoLiberar" class="dialogo-liberar" aria-labelledby="tituloDialogoLiberar">
+  <form id="formLiberar" method="dialog">
+    <h3 id="tituloDialogoLiberar">Liberar mesa sin consumo</h3>
+    <p id="descripcionLiberar">Se anulará la cuenta vacía y la mesa quedará disponible nuevamente.</p>
+    <p class="advertencia-liberacion">Esta acción solo está permitida si no existen productos, comandas ni pagos. Se guardarán el motivo, el trabajador y la fecha en el historial de la cuenta.</p>
+    <label for="motivoLiberar">Motivo de liberación</label>
+    <textarea id="motivoLiberar" required minlength="10" maxlength="250" placeholder="Indica el motivo de la salida sin consumo">Clientes se retiraron antes de realizar un pedido</textarea>
+    <div class="dialogo-botones">
+      <button class="boton secundario" type="button" id="cancelarLiberacion">Cancelar</button>
+      <button class="boton" type="submit" id="confirmarLiberacion">Confirmar liberación</button>
+    </div>
+  </form>
+</dialog>
+<form hidden aria-hidden="true">{% csrf_token %}</form>
+<script>
+  // Módulo Mesero: datos persistentes mediante Django + MySQL.
+  // El borrador de una ronda vive SOLO en este navegador hasta confirmar.
+  const $ = id => document.getElementById(id);
+  const dinero = n => new Intl.NumberFormat('es-CL', {
+    style: 'currency', currency: 'CLP', maximumFractionDigits: 0
+  }).format(n);
+  const hora = iso => iso ? new Date(iso).toLocaleString('es-CL') : '—';
+  const zonas = 'ABCDEFGH';
+  const borradores = new Map();
+  const notasPorMesa = new Map();
+  let mesas = new Map();
+  let catalogo = [];
+  let seleccion = 'A1';
+  let ocupado = false;
+  let consultando = false;
+  let temporizadorToast;
+  function notificar(texto, error = false) {
+    aviso(texto, error);
+    const toast = $('toastEntrega');
+    toast.textContent = texto;
+    toast.classList.toggle('error', error);
+    toast.hidden = false;
+    clearTimeout(temporizadorToast);
+    temporizadorToast = setTimeout(() => { toast.hidden = true; }, 6500);
+  }
+
+  function elemento(tag, texto = '', clase = '') {
+    const x = document.createElement(tag);
+    x.textContent = texto;
+    if (clase) x.className = clase;
+    return x;
+  }
+  function aviso(texto, error = false) {
+    $('aviso').textContent = texto;
+    $('aviso').style.background = error ? '#fdece9' : '#e7f3ea';
+    $('aviso').style.borderColor = error ? '#edb9b3' : '#bedfc9';
+    $('aviso').style.color = error ? '#842a20' : '#173a2c';
+  }
+  function borradorDe(codigo) {
+    if (!borradores.has(codigo)) borradores.set(codigo, new Map());
+    return borradores.get(codigo);
+  }
+  function mesaActual() { return mesas.get(seleccion); }
+  function visible(codigo) {
+    return $('zona').value === 'TODAS' || codigo.startsWith($('zona').value);
+  }
+  function resumen() {
+    const todas = [...mesas.values()].filter(m => m.habilitada);
+    $('cuentaLibres').textContent = todas.filter(m => !m.ocupada && !m.pedido_id).length;
+    $('cuentaOcupadas').textContent = todas.filter(m => m.ocupada || m.pedido_id).length;
+    $('cuentaPendientes').textContent = todas.reduce((s,m) => s + m.pendientes, 0);
+  }
+  function renderMesas() {
+    $('mesas').replaceChildren();
+    $('mesasVisibles').textContent = [...mesas.keys()].filter(visible).length;
+    for (const zona of zonas) {
+      const deZona = [...mesas.values()].filter(m => m.codigo.startsWith(zona) && visible(m.codigo));
+      if (!deZona.length) continue;
+      const grupo = elemento('div', '', 'grupo-zona');
+      grupo.append(elemento('span', 'Zona ' + zona),
+        elemento('small', 'Mesas ' + zona + '1 a ' + zona + '7'));
+      $('mesas').appendChild(grupo);
+      for (const m of deZona) {
+        const activa = m.ocupada || Boolean(m.pedido_id);
+        const texto = !m.habilitada ? 'Deshabilitada' : m.conflicto ? 'Revisar' : activa ? 'Ocupada' : 'Libre';
+        const boton = elemento('button', '', 'mesa' + (activa ? ' ocupada' : '') +
+          (seleccion === m.codigo ? ' seleccionada' : '') + (!m.habilitada ? ' deshabilitada' : ''));
+        boton.type = 'button';
+        boton.setAttribute('aria-label', 'Mesa ' + m.codigo + ', ' + texto);
+        boton.setAttribute('aria-pressed', String(seleccion === m.codigo));
+        boton.append(elemento('strong', m.codigo), elemento('span', texto));
+        boton.append(elemento('small', activa ? `${m.pendientes} unidades sin entregar` : 'Disponible'));
+        boton.addEventListener('click', () => {
+          seleccion = m.codigo;
+          render();
+          aviso('Mesa ' + seleccion + ' seleccionada.');
+        });
+        $('mesas').appendChild(boton);
+      }
+    }
+  }
+  function ajustarBorrador(id, cambio) {
+    const draft = borradorDe(seleccion);
+    const anterior = draft.get(id);
+    const cantidad = (anterior?.cantidad || 0) + cambio;
+    if (cantidad < 1) draft.delete(id);
+    else if (cantidad <= 99) draft.set(id, { cantidad });
+    render();
+  }
+  function renderProductos() {
+    $('catalogo').replaceChildren();
+    const m = mesaActual();
+    if (!m?.pedido_id || m.conflicto) return;
+    for (const p of catalogo) {
+      const boton = elemento('button', '', 'producto');
+      boton.type = 'button';
+      boton.append(elemento('strong', p.nombre),
+        elemento('small', `${dinero(p.precio)} · ${p.destino}`));
+      boton.addEventListener('click', () => {
+        ajustarBorrador(p.id, 1);
+        aviso(p.nombre + ' agregado a la ronda sin enviar.');
+      });
+      $('catalogo').appendChild(boton);
+    }
+  }
+  function renderCuenta() {
+    $('items').replaceChildren();
+    const m = mesaActual();
+    if (!m || !m.detalles.length) {
+      $('items').append(elemento('p', 'La cuenta todavía no tiene artículos registrados.', 'vacio'));
+    } else {
+      for (const d of m.detalles) {
+        const fila = elemento('div', '', 'item');
+        const cabecera = elemento('div', '', 'item-nombre');
+        cabecera.append(elemento('strong', `${d.cantidad} × ${d.nombre}`),
+          elemento('strong', dinero(d.cantidad * d.precio)));
+        fila.append(cabecera, elemento('small',
+          `${d.destino} · Entregadas ${d.entregados}/${d.cantidad} · ${d.listo ? 'Listo para entrega' : 'En preparación'}`));
+        if (d.instrucciones) fila.append(elemento('small', 'Indicaciones: ' + d.instrucciones));
+        const acciones = elemento('div', '', 'item-acciones');
+        const entrega = elemento('button', 'Entregar 1', 'boton secundario pequeno');
+        entrega.type = 'button';
+        const entregaCompleta = d.entregados >= d.cantidad;
+        entrega.disabled = !d.listo || entregaCompleta || ocupado;
+        entrega.textContent = entregaCompleta ? '✓ Entregado' : 'Entregar 1';
+        entrega.title = !d.listo ? 'Primero Cocina o Barra debe marcar la comanda como lista' :
+          entregaCompleta ? 'Todas las unidades ya fueron entregadas' : '';
+        entrega.addEventListener('click', async () => {
+          if (ocupado) return;
+          entrega.disabled = true;
+          entrega.textContent = 'Registrando…';
+          await accion('entregar', {detalle_id:d.detalle_id, mesa_codigo:seleccion});
+        });
+        if (entregaCompleta) {
+          acciones.append(elemento('small', '✓ Entrega completada', 'confirmacion-entrega'));
+        }
+        acciones.append(entrega);
+        fila.append(acciones);
+        $('items').appendChild(fila);
+      }
+    }
+    $('total').textContent = dinero(m?.total || 0);
+    $('pedidoId').textContent = m?.pedido_id ? `Cuenta #${m.pedido_id} · abierta` : 'Sin cuenta';
+  }
+  function renderBorrador() {
+    $('borrador').replaceChildren();
+    const draft = borradorDe(seleccion);
+    let total = 0;
+    if (!draft.size) $('borrador').append(elemento('p', 'Agrega productos para enviar la nueva ronda.', 'vacio'));
+    for (const [id, datos] of draft) {
+      const producto = catalogo.find(p=>p.id===id);
+      if (!producto) continue;
+      total += datos.cantidad * producto.precio;
+      const fila = elemento('div', '', 'item');
+      const cabecera = elemento('div', '', 'item-nombre');
+      cabecera.append(elemento('strong', producto.nombre), elemento('strong', dinero(datos.cantidad * producto.precio)));
+      const controles = elemento('div', '', 'item-acciones');
+      const menos = elemento('button', '−', 'paso');
+      menos.type='button'; menos.addEventListener('click',()=>ajustarBorrador(id,-1));
+      const cantidad = elemento('strong', String(datos.cantidad));
+      const mas = elemento('button', '+', 'paso');
+      mas.type='button'; mas.addEventListener('click',()=>ajustarBorrador(id,1));
+      controles.append(menos,cantidad,mas);
+      fila.append(cabecera, controles);
+      $('borrador').append(fila);
+    }
+    $('totalRonda').textContent = dinero(total);
+    $('enviarRonda').disabled = ocupado || !draft.size;
+  }
+  function renderHistorial() {
+    $('historial').replaceChildren();
+    const m = mesaActual();
+    if (!m?.entregas?.length) $('historial').append(elemento('li', 'Sin entregas registradas.'));
+    else for (const e of m.entregas.slice(0,30)) {
+      $('historial').append(elemento('li',
+        `${hora(e.fecha)} · ${e.cantidad} × ${e.producto} · ${e.usuario}`));
+    }
+  }
+  function renderDestinos() {
+    const selector = $('destino');
+    const antes = selector.value;
+    selector.replaceChildren();
+    for (const m of mesas.values()) {
+      if (m.codigo === seleccion || !m.habilitada || m.ocupada || m.pedido_id || m.conflicto) continue;
+      const opcion = document.createElement('option');
+      opcion.value = m.codigo;
+      opcion.textContent = 'Mesa ' + m.codigo;
+      selector.append(opcion);
+    }
+    if ([...selector.options].some(x=>x.value===antes)) selector.value=antes;
+    $('trasladar').disabled = ocupado || !selector.options.length;
+  }
+  function render() {
+    const m = mesaActual();
+    if (!m) return;
+    $('mesaActual').textContent = seleccion;
+    const tieneCuenta = Boolean(m.pedido_id);
+    const activa = tieneCuenta || m.ocupada;
+    const estado = !m.habilitada ? 'Deshabilitada' : m.conflicto ? 'Revisar' : activa ? 'Ocupada' : 'Libre';
+    $('estadoMesa').textContent = estado;
+    $('estadoMesa').className = 'estado' + (activa ? ' activa' : '');
+    $('infoMesa').textContent = m.conflicto ? 'Hay una inconsistencia de cuenta u ocupación. Requiere revisión administrativa.' :
+      !m.habilitada ? 'Mesa deshabilitada.' :
+      activa ? `Ocupada desde ${hora(m.ocupada_desde)}. Cuenta ${m.pedido_id || 'no identificada'}.` :
+      'Disponible para iniciar una cuenta.';
+    $('ocupar').hidden = activa || !m.habilitada;
+    $('ocupar').disabled = ocupado;
+    // Solo se habilita la liberación de cuentas vacías sin cambios pendientes en la ronda local.
+    const liberable = m.ocupada && tieneCuenta && !m.conflicto &&
+      m.estado_pedido === 'ABIERTO' && m.detalles.length === 0 &&
+      m.total === 0 && borradorDe(seleccion).size === 0;
+    $('liberarSinConsumo').hidden = !liberable;
+    $('liberarSinConsumo').disabled = ocupado;
+    $('operacion').hidden = !tieneCuenta || m.conflicto;
+    renderMesas(); resumen();
+    if (tieneCuenta && !m.conflicto) {
+      $('notas').value = notasPorMesa.get(seleccion) || '';
+      renderProductos(); renderCuenta(); renderBorrador(); renderHistorial(); renderDestinos();
+    }
+  }
+  async function cargarEstado({silencioso=false}={}) {
+    if (consultando || ocupado) return;
+    consultando = true;
+    try {
+      const res = await fetch(window.location.pathname + '?api=estado', {
+        headers:{'Accept':'application/json'}, credentials:'same-origin', cache:'no-store'
+      });
+      if (res.redirected && !res.url.includes('mesas-demo')) {
+        window.location.assign('/'); return;
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo consultar MySQL.');
+      mesas = new Map(data.mesas.map(m=>[m.codigo,m]));
+      catalogo = data.productos;
+      if (!mesas.has(seleccion)) seleccion = [...mesas.keys()][0] || 'A1';
+      render();
+      if (!silencioso) aviso('Mesas y cuentas actualizadas desde MySQL.');
+    } catch (error) {
+      aviso('Error al consultar datos: ' + error.message, true);
+    } finally {
+      consultando = false;
+    }
+  }
+  async function accion(nombre, payload={}) {
+    if (ocupado) return;
+    ocupado = true;
+    $('aviso').textContent = 'Guardando en MySQL...';
+    try {
+      const token = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+      const res = await fetch(window.location.pathname, {
+        method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json','X-CSRFToken':token,'Accept':'application/json'},
+        body:JSON.stringify({accion:nombre,...payload})
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo guardar la operación.');
+      if (nombre==='enviar_ronda') {
+        borradores.delete(seleccion);
+        notasPorMesa.delete(seleccion);
+        $('notas').value = '';
+      }
+      if (nombre==='trasladar') {
+        const anterior = seleccion;
+        seleccion = payload.destino;
+        if (borradores.has(anterior)) {
+          borradores.set(seleccion,borradores.get(anterior));
+          borradores.delete(anterior);
+        }
+        if (notasPorMesa.has(anterior)) {
+          notasPorMesa.set(seleccion,notasPorMesa.get(anterior));
+          notasPorMesa.delete(anterior);
+        }
+        if ($('zona').value!=='TODAS') $('zona').value=seleccion[0];
+      }
+      ocupado=false;
+      await cargarEstado({silencioso:true});
+      notificar(data.mensaje);
+    } catch (error) {
+      ocupado=false;
+      render();
+      notificar('No se pudo guardar: ' + error.message, true);
+    }
+  }
+  $('notas').addEventListener('input', () => notasPorMesa.set(seleccion, $('notas').value));
+  $('zona').addEventListener('change', () => {
+    if ($('zona').value!=='TODAS' && !seleccion.startsWith($('zona').value))
+      seleccion = $('zona').value + '1';
+    render();
+  });
+  // La liberación utiliza la vista segura existente y solicita respuesta JSON.
+  // El backend revalida todo con bloqueo transaccional antes de liberar la mesa.
+  let mesaParaLiberar = null;
+  $('liberarSinConsumo').addEventListener('click', () => {
+    const m = mesaActual();
+    if (!m || ocupado || m.conflicto || !m.ocupada ||
+        !m.pedido_id || m.estado_pedido !== 'ABIERTO' || m.detalles.length ||
+        borradorDe(seleccion).size) return;
+    mesaParaLiberar = {codigo:m.codigo, pedido_id:m.pedido_id};
+    $('descripcionLiberar').textContent =
+      `La mesa ${m.codigo} tiene la cuenta #${m.pedido_id} sin consumo. ¿Confirmas que los clientes se retiraron?`;
+    $('motivoLiberar').value = 'Clientes se retiraron antes de realizar un pedido';
+    $('dialogoLiberar').showModal();
+  });
+  $('cancelarLiberacion').addEventListener('click', () => $('dialogoLiberar').close());
+  $('dialogoLiberar').addEventListener('close', () => { mesaParaLiberar = null; });
+  $('formLiberar').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (ocupado || !mesaParaLiberar) return;
+    const motivo = $('motivoLiberar').value.trim();
+    if (motivo.length < 10 || motivo.length > 250) {
+      $('motivoLiberar').setCustomValidity('Ingresa un motivo de 10 a 250 caracteres.');
+      $('motivoLiberar').reportValidity();
+      return;
+    }
+    $('motivoLiberar').setCustomValidity('');
+    const objetivo = {...mesaParaLiberar};
+    ocupado = true;
+    $('confirmarLiberacion').disabled = true;
+    $('cancelarLiberacion').disabled = true;
+    try {
+      const token = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+      const cuerpo = new FormData();
+      cuerpo.append('mesa_codigo', objetivo.codigo);
+      cuerpo.append('pedido_id', String(objetivo.pedido_id));
+      cuerpo.append('motivo', motivo);
+      const res = await fetch('/mesero/liberar-sin-consumo/', {
+        method:'POST', credentials:'same-origin',
+        headers:{'X-CSRFToken':token,'Accept':'application/json'},
+        body:cuerpo,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo liberar la mesa.');
+      $('dialogoLiberar').close();
+      borradores.delete(objetivo.codigo);
+      notasPorMesa.delete(objetivo.codigo);
+      ocupado = false;
+      await cargarEstado({silencioso:true});
+      notificar(data.mensaje);
+    } catch (error) {
+      ocupado = false;
+      notificar('No se pudo liberar la mesa: ' + error.message, true);
+    } finally {
+      ocupado = false;
+      $('confirmarLiberacion').disabled = false;
+      $('cancelarLiberacion').disabled = false;
+      render();
+    }
+  });
+  $('motivoLiberar').addEventListener('input', () => $('motivoLiberar').setCustomValidity(''));
+  $('ocupar').addEventListener('click', () => accion('ocupar',{mesa_codigo:seleccion}));
+  $('enviarRonda').addEventListener('click', () => {
+    const draft = borradorDe(seleccion);
+    if (!draft.size) return;
+    const items = [...draft].map(([id, datos])=>({
+      producto_id:id, cantidad:datos.cantidad,
+      // Las instrucciones de esta ronda se guardan en las líneas nuevas,
+      // NO se vuelven a enviar los productos de las rondas anteriores.
+      instrucciones: $('notas').value.trim(),
+    }));
+    accion('enviar_ronda', {mesa_codigo:seleccion,items,observaciones:''});
+  });
+  $('trasladar').addEventListener('click', () => {
+    const destino = $('destino').value;
+    if (destino && window.confirm(`¿Mover la cuenta de mesa ${seleccion} a mesa ${destino}?`))
+      accion('trasladar',{origen:seleccion,destino});
+  });
+  $('refrescar').addEventListener('click', () => cargarEstado());
+  cargarEstado({silencioso:true});
+  setInterval(() => { if (document.visibilityState === 'visible') cargarEstado({silencioso:true}); }, 20000);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Barra | Parque Safari POS</title>
+    <style>
+        :root { --verde:#194c38; --texto:#173a2b; --fondo:#edf4ee; --borde:#d2e3d7; }
+        * { box-sizing:border-box; }
+        body { margin:0; font-family:Arial, sans-serif; color:var(--texto); background:var(--fondo); }
+        header { background:var(--verde); color:white; padding:20px 32px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+        header h1 { font-size:27px; margin:0 0 6px; }
+        header p { margin:0; opacity:.85; font-size:14px; }
+        .cabecera-acciones { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+        .cabecera-acciones form { margin:0; }
+        .enlace, .salir { background:#eef6f0; color:var(--verde); text-decoration:none; font-weight:700; padding:11px 15px; border:none; border-radius:9px; cursor:pointer; font-size:14px; }
+        main { max-width:1600px; margin:auto; padding:24px; }
+        .resumen { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+        .pill { display:inline-flex; background:white; border:1px solid var(--borde); border-radius:12px; padding:13px 20px; gap:10px; align-items:center; font-weight:bold; }
+        .pill b { font-size:23px; }
+        .columnas { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:20px; }
+        .columna, .historicas { background:#fff; padding:22px; border:1px solid var(--borde); border-radius:17px; min-width:0; }
+        h2 { margin:0 0 10px; font-size:24px; }
+        .sub { color:#6d8174; font-size:14px; margin:0 0 20px; }
+        .tarjeta { border:1px solid var(--borde); border-radius:13px; padding:20px; margin:0 0 16px; border-left:6px solid #dfa044; }
+        .tarjeta.lista { border-left-color:#239568; }
+        .fila { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+        h3 { font-size:20px; margin:0 0 6px; }
+        .meta { color:#647c70; font-size:13px; line-height:1.8; }
+        .estado { border-radius:24px; padding:7px 11px; font-size:12px; white-space:nowrap; font-weight:700; background:#fff0dc; color:#9a550b; }
+        .estado.lista { background:#dff3e8; color:#176b4a; }
+        ul { list-style:none; margin:15px 0; padding:0; }
+        li { padding:12px 0; border-bottom:1px solid #e4eee7; font-size:16px; }
+        .cantidad { color:#146a48; font-weight:800; padding-right:10px; }
+        .nota { margin-top:8px; background:#fff4e4; color:#835016; border-radius:7px; padding:9px; font-size:14px; }
+        .observacion { background:#edf4f0; border-radius:8px; padding:12px; margin:15px 0; font-size:14px; }
+        .btn { display:block; width:100%; min-height:48px; padding:12px; border:0; border-radius:9px; font-size:16px; font-weight:bold; cursor:pointer; background:#206648; color:white; }
+        .btn.reabrir { color:#925300; background:#fff0de; }
+        .mensaje { border-radius:9px; padding:13px 16px; background:#def3e6; margin-bottom:12px; }
+        .vacio { background:#f5f8f6; padding:32px 12px; color:#697d70; text-align:center; border-radius:12px; }
+        .historicas { margin-top:20px; }
+        .incidencia { background:#fff7ed; border:1px solid #f1cc95; border-radius:11px; padding:12px 15px; margin:9px 0; font-size:14px; line-height:1.6; }
+        .pie { text-align:center; color:#6d8073; font-size:13px; margin:20px 0; }
+        @media(max-width:800px) { .columnas { grid-template-columns:1fr; } main { padding:12px; } header { padding:17px 16px; } h2 { font-size:21px; } }
+    </style>
+</head>
+<body>
+<header>
+    <div><h1>PARQUE SAFARI | Barra</h1><p>Preparación y entrega de bebidas · Conectado a MySQL</p></div>
+    <div class="cabecera-acciones">
+        <strong>Usuario: {{ request.user.username }}</strong>
+        <a class="enlace" href="{% url 'usuarios:panel' %}">Volver al panel</a>
+        <form action="{% url 'usuarios:logout' %}" method="post">
+            {% csrf_token %}
+            <button class="salir" type="submit">Cerrar sesión</button>
+        </form>
+    </div>
+</header>
+<main>
+    {% if messages %}
+        {% for message in messages %}<div class="mensaje" role="status">{{ message }}</div>{% endfor %}
+    {% endif %}
+    <div class="resumen">
+        <div class="pill">Pendientes <b>{{ pendientes|length }}</b></div>
+        <div class="pill">Finalizadas recientes <b>{{ finalizadas|length }}</b></div>
+    </div>
+    <div class="columnas">
+        <section class="columna">
+            <h2>Comandas pendientes</h2>
+            <p class="sub">Solo productos de Barra, ordenados desde la comanda más antigua.</p>
+            {% for comanda in pendientes %}
+                <article class="tarjeta">
+                    <div class="fila">
+                        <div>
+                            <h3>Pedido #{{ comanda.pedido_id }} · Comanda #{{ comanda.pk }}</h3>
+                            <div class="meta">
+                                {% if comanda.pedido.mesa %}Mesa {{ comanda.pedido.mesa.codigo }}{% else %}Venta rápida{% endif %}
+                                · {{ comanda.creada_en|date:"d/m/Y H:i:s" }}
+                            </div>
+                        </div>
+                        <span class="estado">{{ comanda.get_estado_display }}</span>
+                    </div>
+                    <ul>
+                        {% for linea in comanda.lineas_barra %}
+                            <li><span class="cantidad">{{ linea.cantidad }} ×</span>{{ linea.detalle.producto.nombre }}
+                                {% if linea.detalle.instrucciones %}<div class="nota">Indicaciones: {{ linea.detalle.instrucciones }}</div>{% endif %}
+                            </li>
+                        {% empty %}
+                            <li class="vacio">Faltan líneas vinculadas; debe revisarse antes de finalizar.</li>
+                        {% endfor %}
+                    </ul>
+                    {% if comanda.pedido.observaciones %}<div class="observacion">Observaciones: {{ comanda.pedido.observaciones }}</div>{% endif %}
+                    <form method="post" action="{% url 'barra:panel' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="comanda_id" value="{{ comanda.pk }}">
+                        <input type="hidden" name="accion" value="finalizar">
+                        <button class="btn" type="submit">Marcar bebidas como listas</button>
+                    </form>
+                </article>
+            {% empty %}
+                <div class="vacio">No hay bebidas pendientes de preparación.</div>
+            {% endfor %}
+        </section>
+        <section class="columna">
+            <h2>Preparaciones finalizadas</h2>
+            <p class="sub">Últimas 30 comandas de Barra marcadas como listas.</p>
+            {% for comanda in finalizadas %}
+                <article class="tarjeta lista">
+                    <div class="fila">
+                        <div>
+                            <h3>Pedido #{{ comanda.pedido_id }} · Comanda #{{ comanda.pk }}</h3>
+                            <div class="meta">
+                                {% if comanda.pedido.mesa %}Mesa {{ comanda.pedido.mesa.codigo }}{% else %}Venta rápida{% endif %}
+                                · Finalizada {{ comanda.finalizada_en|date:"d/m/Y H:i:s" }}
+                            </div>
+                        </div>
+                        <span class="estado lista">Lista</span>
+                    </div>
+                    <ul>
+                        {% for linea in comanda.lineas_barra %}
+                            <li><span class="cantidad">{{ linea.cantidad }} ×</span>{{ linea.detalle.producto.nombre }}
+                                {% if linea.detalle.instrucciones %}<div class="nota">Indicaciones: {{ linea.detalle.instrucciones }}</div>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if comanda.puede_reabrir %}
+                        <form method="post" action="{% url 'barra:panel' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="comanda_id" value="{{ comanda.pk }}">
+                            <input type="hidden" name="accion" value="reabrir">
+                            <button class="btn reabrir" type="submit">Devolver a pendientes</button>
+                        </form>
+                    {% else %}
+                        <div class="meta">Solo lectura: pedido cerrado o producto ya entregado.</div>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <div class="vacio">Todavía no hay bebidas finalizadas.</div>
+            {% endfor %}
+        </section>
+    </div>
+    {% if incidencias %}
+        <section class="historicas">
+            <h2>Comandas históricas sin finalizar</h2>
+            <p class="sub">Estos pedidos ya fueron cobrados o anulados. No pueden modificarse desde Barra.</p>
+            {% for comanda in incidencias %}
+                <div class="incidencia">
+                    Pedido #{{ comanda.pedido_id }} · Comanda #{{ comanda.pk }} · {{ comanda.pedido.get_estado_display }}
+                    {% if comanda.pedido.mesa %} · Mesa {{ comanda.pedido.mesa.codigo }}{% endif %}
+                    <div>Registrado: {{ comanda.creada_en|date:"d/m/Y H:i:s" }}</div>
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+    <p class="pie">Actualización automática cada 20 segundos. Marcar la comanda como lista no registra la entrega al cliente.</p>
+</main>
+<script>
+    // Evita perder datos de una interacción: actualizar solo si está visible y sin modal abierto.
+    setInterval(function () {
+        if (document.visibilityState === 'visible') window.location.reload();
+    }, 20000);
+</script>
+</body>
+</html>

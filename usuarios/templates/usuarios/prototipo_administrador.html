@@ -1,0 +1,220 @@
+{% load moneda %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administración y reportes | Parque Safari POS</title>
+  <style>
+    :root { --verde:#194c38; --verde2:#206546; --fondo:#edf3ee; --texto:#183b2e; --borde:#d3e3d8; --muted:#64786c; --ambar:#8c540e; }
+    * {box-sizing:border-box}
+    body {margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fondo);color:var(--texto)}
+    a {color:inherit}
+    button,input {font:inherit}
+    :focus-visible {outline:3px solid #7acba0;outline-offset:2px}
+    .topbar {display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;background:var(--verde);color:#fff;padding:20px clamp(16px,3vw,42px)}
+    .brand {font-size:clamp(21px,2vw,28px);font-weight:800}
+    .brand small {display:block;color:#c7e2d3;font-size:13px;font-weight:400;margin-top:7px}
+    .toplinks {display:flex;align-items:center;gap:15px;flex-wrap:wrap;font-size:14px}
+    .toplinks a {font-weight:bold;text-decoration:underline}
+    .wrap {display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1900px;margin:0 auto;min-height:calc(100vh - 92px)}
+    aside {border-right:1px solid var(--borde);background:#fff;padding:26px 14px}
+    aside h2 {font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 9px 16px}
+    aside nav {display:grid;gap:7px}
+    aside nav a {text-decoration:none;padding:13px 12px;border-radius:10px;font-weight:bold;font-size:14px}
+    aside nav a:hover, aside nav a:focus {background:#e8f2ec}
+    .side-note {background:#eaf5ed;border:1px solid var(--borde);font-size:12px;line-height:1.5;padding:12px;border-radius:12px;margin-top:22px}
+    main {min-width:0;padding:clamp(18px,2.2vw,34px)}
+    h1 {font-size:clamp(25px,2.2vw,33px);margin:0 0 8px}
+    h2 {font-size:20px;margin:0 0 10px}
+    h3 {font-size:16px;margin:0 0 10px}
+    .sub {color:var(--muted);font-size:13px;line-height:1.55}
+    .intro {display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:15px;margin-bottom:22px}
+    .filters {display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+    .filters label {display:grid;gap:7px;font-size:12px;font-weight:bold}
+    .filters input {height:43px;border:1px solid #bcd5c5;border-radius:9px;padding:8px 10px;color:var(--texto);background:#fff}
+    .btn {background:var(--verde2);color:#fff;border:0;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:43px;padding:10px 16px;border-radius:9px;font-weight:700;cursor:pointer;font-size:14px}
+    .btn.alt {background:#e4f1e8;color:var(--verde);border:1px solid #c8dfd0}
+    .grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+    .kpi,.card {background:#fff;border:1px solid var(--borde);border-radius:16px;min-width:0}
+    .kpi {padding:19px}
+    .kpi span {font-size:12px;color:var(--muted)}
+    .kpi strong {display:block;font-size:clamp(21px,2vw,29px);margin-top:9px}
+    .kpi small {display:block;color:var(--muted);font-size:12px;margin-top:6px}
+    .card {padding:clamp(16px,2vw,25px);margin-top:20px}
+    .cols {display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .cols .card {margin-top:0}
+    .section {scroll-margin-top:12px;margin-top:26px}
+    .title-row {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+    .title-row h2 {margin:0}
+    .pill {background:#e4f1e9;border-radius:999px;padding:6px 11px;font-weight:bold;font-size:12px;display:inline-block}
+    .pill.warn {background:#fff1db;color:#84520c}
+    .pill.grey {background:#edf1ef;color:#59675f}
+    .table-wrap {overflow-x:auto;border:1px solid #e0ebe3;border-radius:12px}
+    table {border-collapse:collapse;width:100%;min-width:590px;font-size:13px}
+    th,td {padding:13px 12px;text-align:left;border-bottom:1px solid #e1ebe4;vertical-align:middle}
+    tr:last-child td {border-bottom:0}
+    th {background:#f1f7f3;font-size:12px}
+    .num {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .muted {color:var(--muted)}
+    .empty {padding:20px;color:var(--muted);font-size:13px}
+    .notice {background:#fff5e6;color:#74450b;border:1px solid #e9d1a6;border-radius:11px;padding:13px 16px;margin-bottom:16px;font-size:14px}
+    .bar-row {display:grid;grid-template-columns:minmax(100px,1fr) auto;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #e4ece6}
+    .bar-row:last-child {border:0}
+    .bar-row span {font-size:13px}
+    .money {font-weight:bold;font-variant-numeric:tabular-nums}
+    .mesas {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
+    .mesa {padding:11px 6px;text-align:center;border-radius:10px;background:#eaf4ed;border:1px solid #c5ddcc}
+    .mesa.ocupada {background:#fff2e2;border-color:#e4ba76}
+    .mesa strong {display:block;font-size:16px}
+    .mesa small {display:block;font-size:10px;margin-top:5px}
+    footer {color:var(--muted);font-size:12px;text-align:center;padding:26px 0}
+    @media(max-width:1150px) { .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{grid-template-columns:1fr}aside{padding:10px 16px;border-right:0;border-bottom:1px solid var(--borde)}aside h2,.side-note{display:none}aside nav{display:flex;flex-wrap:wrap;gap:5px}aside nav a{font-size:12px;padding:10px} }
+    @media(max-width:760px) { .cols{grid-template-columns:1fr}.mesas{grid-template-columns:repeat(4,minmax(0,1fr))}.topbar{padding:17px} }
+    @media(max-width:460px) { .grid{grid-template-columns:1fr}.mesas{grid-template-columns:repeat(3,minmax(0,1fr))}.filters{width:100%}.filters label,.filters input{width:100%} }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">PARQUE SAFARI | Administración<small>Panel de supervisión conectado a MySQL</small></div>
+  <div class="toplinks">
+    <span>Usuario: <strong>{{ request.user.username }}</strong></span>
+    <a href="{% url 'usuarios:administrador' %}">Volver al panel</a>
+  </div>
+</header>
+<div class="wrap">
+  <aside>
+    <h2>Secciones</h2>
+    <nav aria-label="Secciones del reporte">
+      <a href="#resumen">Resumen</a>
+      <a href="#ventas">Ventas cobradas</a>
+      <a href="#cajeros">Por cajero</a>
+      <a href="#cierres">Cierres de caja</a>
+      <a href="#productos">Productos y sectores</a>
+      <a href="#mesas">Mesas</a>
+      <a href="/administrador/trabajadores/">Gestión de trabajadores</a>
+      <a href="/barra/">Panel de Barra</a>
+      <a href="{% url 'libretas:inicio' %}">Libretas de consumo interno</a>
+    </nav>
+    <div class="side-note"><strong>Datos reales, solo lectura</strong><br>Las cifras de ventas se basan en pagos registrados. Los pedidos no cobrados no se contabilizan como ingresos.</div>
+  </aside>
+  <main>
+    <div id="resumen" class="intro">
+      <div><h1>Vista general</h1><p class="sub">Consulta la recaudación y las operaciones del día seleccionado.</p></div>
+      <form class="filters" method="get" action="">
+        <label>Fecha del reporte <input type="date" name="fecha" required value="{{ fecha|date:'Y-m-d' }}"></label>
+        <button type="submit" class="btn">Consultar</button>
+        <a class="btn alt" href="?fecha={{ fecha|date:'Y-m-d' }}&amp;exportar=csv">Exportar ventas CSV</a>
+      </form>
+    </div>
+    {% if advertencia %}<div class="notice" role="alert">{{ advertencia }}</div>{% endif %}
+    <section class="grid" aria-label="Indicadores de ventas cobradas">
+      <div class="kpi"><span>Ventas cobradas</span><strong>{{ total_ventas|clp }}</strong><small>{{ cantidad_pagos }} pago(s) en la fecha</small></div>
+      <div class="kpi"><span>Ventas en efectivo</span><strong>{{ ventas_efectivo|clp }}</strong><small>Ingresos registrados en caja</small></div>
+      <div class="kpi"><span>Tarjeta y transferencia</span><strong>{{ ventas_tarjeta|clp }}</strong><small>Transferencia: {{ ventas_transferencia|clp }}</small></div>
+      <div class="kpi"><span>Mesas disponibles</span><strong>{{ mesas_libres }} / {{ mesas_totales }}</strong><small>{{ mesas_ocupadas }} ocupada(s) ahora mismo</small></div>
+    </section>
+
+    <section id="ventas" class="section card">
+      <div class="title-row"><h2>Ventas cobradas</h2><span class="pill">Fecha de cobro: {{ fecha|date:'d/m/Y' }}</span></div>
+      <p class="sub">Últimos 30 pagos registrados. Para el listado completo del día utiliza «Exportar ventas CSV».</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Fecha y hora</th><th>Pedido</th><th>Tipo</th><th>Cajero</th><th>Medio</th><th class="num">Importe</th></tr></thead>
+        <tbody>
+        {% for pago in pagos_recientes %}
+          <tr>
+            <td>{{ pago.pagado_en|date:'d/m/Y H:i' }}</td>
+            <td>#{{ pago.pedido_id }}</td>
+            <td>{{ pago.pedido.get_tipo_display }}{% if pago.pedido.mesa_id %} · Mesa {{ pago.pedido.mesa.codigo }}{% endif %}</td>
+            <td>{{ pago.cajero.username }}</td>
+            <td>{{ pago.get_medio_display }}</td>
+            <td class="num"><strong>{{ pago.monto|clp }}</strong></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty">No se registraron pagos durante esta fecha.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="cajeros" class="section cols">
+      <div class="card">
+        <div class="title-row"><h2>Ventas por cajero</h2><span class="pill">Pagos reales</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Cajero</th><th class="num">Pagos</th><th class="num">Total cobrado</th></tr></thead>
+          <tbody>
+          {% for item in por_cajero %}<tr><td>{{ item.cajero__username }}</td><td class="num">{{ item.cantidad }}</td><td class="num"><strong>{{ item.total|clp }}</strong></td></tr>
+          {% empty %}<tr><td colspan="3" class="empty">Sin cobros en esta fecha.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>Turnos de caja</h2>
+        <p class="sub">Aperturas con fecha operativa {{ fecha|date:'d/m/Y' }}. Se muestran hasta 50.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Caja</th><th>Cajero</th><th>Fondo</th><th>Estado</th></tr></thead>
+          <tbody>
+          {% for t in turnos %}
+            <tr><td>#{{ t.id }}</td><td>{{ t.cajero.username }}</td><td>{{ t.fondo_inicial|clp }}</td><td>{% if t.estado == 'ABIERTA' %}<span class="pill warn">Abierta</span>{% else %}<span class="pill grey">Cerrada</span>{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="4" class="empty">Sin turnos con esta fecha operativa.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="cierres" class="section card">
+      <div class="title-row"><h2>Cierres y diferencias de caja</h2><span class="pill">{{ cantidad_cierres }} cierre(s)</span></div>
+      <p class="sub">Se filtran por la fecha real de cierre. Las diferencias son sobre el efectivo esperado, antes de separar el fondo devuelto.</p>
+      <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:17px">
+        <div class="kpi"><span>Sobrantes acumulados</span><strong>{{ sobrantes|clp }}</strong></div>
+        <div class="kpi"><span>Faltantes acumulados (valor negativo)</span><strong>{{ faltantes|clp }}</strong></div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Turno</th><th>Cajero</th><th>Fecha de cierre</th><th class="num">Efectivo esperado</th><th class="num">Contado</th><th class="num">Diferencia</th><th>Observaciones</th></tr></thead>
+        <tbody>
+        {% for c in cierres %}
+          <tr><td>#{{ c.turno_id }}</td><td>{{ c.turno.cajero.username }}</td><td>{{ c.cerrado_en|date:'d/m/Y H:i' }}</td><td class="num">{{ c.efectivo_esperado|clp }}</td><td class="num">{{ c.efectivo_contado|clp }}</td><td class="num"><strong>{{ c.diferencia|clp }}</strong></td><td>{{ c.observaciones|default:'—'|truncatechars:90 }}</td></tr>
+        {% empty %}<tr><td colspan="7" class="empty">No hubo cierres durante esta fecha.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="productos" class="section cols">
+      <div class="card">
+        <h2>Productos más vendidos</h2>
+        <p class="sub">Hasta 10 productos, considerando solamente pedidos cobrados.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Producto</th><th class="num">Unidades</th><th class="num">Ingreso</th></tr></thead>
+          <tbody>
+          {% for p in productos %}<tr><td>{{ p.producto__nombre }}</td><td class="num">{{ p.unidades }}</td><td class="num">{{ p.ingresos|clp }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="empty">No hay productos vendidos en esta fecha.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>Ventas por punto de venta</h2>
+        <p class="sub">Distribución de ingresos cobrados por productos. Puntos activos en catálogo: {{ cantidad_puntos }}.</p>
+        {% for p in puntos %}
+          <div class="bar-row"><span>{{ p.producto__punto_venta__nombre }} <span class="muted">({{ p.unidades }} unidades)</span></span><span class="money">{{ p.ingresos|clp }}</span></div>
+        {% empty %}
+          <div class="empty">No hay ventas por punto para esta fecha.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="mesas" class="section card">
+      <div class="title-row"><h2>Estado actual de mesas</h2><span class="pill">{{ mesas_ocupadas }} ocupadas · {{ mesas_libres }} libres</span></div>
+      <p class="sub">Este mapa refleja el estado actual de MySQL, independientemente de la fecha seleccionada en los reportes.</p>
+      <div class="mesas">
+        {% for m in mesas %}
+          <div class="mesa{% if m.ocupada %} ocupada{% endif %}" aria-label="Mesa {{ m.codigo }} {% if m.ocupada %}ocupada{% else %}libre{% endif %}">
+            <strong>{{ m.codigo }}</strong><small>{% if m.ocupada %}Ocupada{% else %}Libre{% endif %}</small>
+          </div>
+        {% empty %}<p class="empty">No hay mesas habilitadas.</p>{% endfor %}
+      </div>
+    </section>
+    <footer>Parque Safari POS · Supervisión de solo lectura · Los registros contables y pagos se obtienen de MySQL.</footer>
+  </main>
+</div>
+</body>
+</html>

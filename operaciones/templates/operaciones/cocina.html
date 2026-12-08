@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cocina | Parque Safari POS</title>
+
+    <style>
+        :root {
+            --verde: #194c3b;
+            --verde-claro: #eaf3ed;
+            --fondo: #edf3ef;
+            --texto: #16372c;
+            --borde: #d5e2d9;
+            --naranja: #ae5800;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: var(--fondo);
+            color: var(--texto);
+        }
+
+        header {
+            background: var(--verde);
+            color: white;
+            padding: 22px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 27px;
+        }
+
+        header p {
+            margin: 7px 0 0;
+            font-size: 14px;
+            opacity: .85;
+        }
+
+        .usuario {
+            font-size: 15px;
+        }
+
+        .contenedor {
+            padding: 24px;
+        }
+
+        .columnas {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        .columna {
+            background: white;
+            border: 1px solid var(--borde);
+            border-radius: 18px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .encabezado-columna {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .encabezado-columna h2 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .contador {
+            padding: 9px 16px;
+            border-radius: 30px;
+            background: var(--verde-claro);
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .descripcion {
+            color: #63796d;
+            font-size: 14px;
+            margin-bottom: 22px;
+        }
+
+        .tarjeta {
+            border: 1px solid var(--borde);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 16px;
+            background: #fff;
+        }
+
+        .pendiente {
+            border-left: 6px solid #de922f;
+        }
+
+        .finalizada {
+            border-left: 6px solid #279465;
+        }
+
+        .tarjeta-cabecera {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tarjeta h3 {
+            margin: 0 0 7px;
+            font-size: 21px;
+        }
+
+        .fecha {
+            color: #6c8075;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .estado {
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .estado-pendiente {
+            background: #fff1dc;
+            color: #975000;
+        }
+
+        .estado-lista {
+            background: #dff3e6;
+            color: #17673f;
+        }
+
+        .productos {
+            margin: 18px 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .productos li {
+            padding: 12px 0;
+            border-bottom: 1px solid #e6eee8;
+            font-size: 17px;
+        }
+
+        .cantidad {
+            font-weight: bold;
+            color: #176747;
+            margin-right: 8px;
+        }
+
+        .instruccion {
+            background: #fff4e3;
+            border-radius: 8px;
+            padding: 9px 11px;
+            margin-top: 8px;
+            color: #8b4c08;
+            font-size: 14px;
+        }
+
+        .observacion {
+            margin: 12px 0;
+            padding: 12px;
+            border-radius: 8px;
+            background: #f1f5f2;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            border-radius: 10px;
+            padding: 15px 18px;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            min-height: 50px;
+        }
+
+        .btn-finalizar {
+            background: #206546;
+            color: white;
+        }
+
+        .btn-finalizar:hover {
+            background: #174b34;
+        }
+
+        .btn-reabrir {
+            background: #fff0dc;
+            color: #925000;
+        }
+
+        .btn-reabrir:hover {
+            background: #ffe3b8;
+        }
+
+        .vacio {
+            padding: 40px 15px;
+            text-align: center;
+            color: #718377;
+            background: #f7faf8;
+            border-radius: 12px;
+        }
+
+        .mensaje {
+            background: #dff2e6;
+            color: #175b3b;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        .aviso {
+            color: #687a70;
+            text-align: center;
+            margin: 24px 0 0;
+            font-size: 13px;
+        }
+
+        @media (max-width: 850px) {
+            .columnas {
+                grid-template-columns: 1fr;
+            }
+
+            .contenedor {
+                padding: 12px;
+            }
+
+            .columna {
+                padding: 15px;
+            }
+
+            header h1 {
+                font-size: 22px;
+            }
+        }
+
+        /* Encabezado: usuario y botones compactos */
+        header .acciones-cocina {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-left: auto;
+        }
+
+        header .acciones-cocina .usuario {
+            font-size: 14px;
+            font-weight: 600;
+            margin-right: 6px;
+            white-space: nowrap;
+        }
+
+        header .acciones-cocina .form-salir {
+            display: flex;
+            width: auto;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Anula el width: 100% general, solo para estos dos botones */
+        header .acciones-cocina button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            width: auto;
+            min-width: 108px;
+            min-height: 42px;
+            padding: 10px 16px;
+            margin: 0;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        header .acciones-cocina .btn-volver {
+            background: transparent;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .6);
+        }
+
+        header .acciones-cocina .btn-volver:hover,
+        header .acciones-cocina .btn-volver:focus-visible {
+            background: rgba(255, 255, 255, .12);
+        }
+
+        header .acciones-cocina .btn-salir {
+            background: #eef5f0;
+            color: #194c3b;
+            border: 1px solid #eef5f0;
+        }
+
+        header .acciones-cocina .btn-salir:hover,
+        header .acciones-cocina .btn-salir:focus-visible {
+            background: #dcebe0;
+        }
+
+        @media (max-width: 700px) {
+            header .acciones-cocina {
+                width: 100%;
+                justify-content: flex-start;
+            }
+
+            header .acciones-cocina .usuario {
+                width: 100%;
+                margin-right: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+
+<header>
+    <div>
+        <h1>PARQUE SAFARI | Cocina</h1>
+        <p>Control de pedidos y preparaciones</p>
+    </div>
+
+    <div class="acciones-cocina">
+
+        <span class="usuario">
+            Usuario: {{ request.user.username }}
+        </span>
+
+        <button
+            type="button"
+            class="btn-volver"
+            onclick="window.history.back()">
+            ← Volver
+        </button>
+
+        <form
+            method="post"
+            action="{% url 'usuarios:logout' %}"
+            class="form-salir">
+
+            {% csrf_token %}
+
+            <button
+                type="submit"
+                class="btn-salir">
+                Cerrar sesión
+            </button>
+
+        </form>
+
+    </div>
+</header>
+
+
+<main class="contenedor">
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="mensaje">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="columnas">
+
+        <!-- PEDIDOS PENDIENTES -->
+        <section class="columna">
+
+            <div class="encabezado-columna">
+                <h2>Pedidos pendientes</h2>
+                <span class="contador">{{ pendientes|length }}</span>
+            </div>
+
+            <p class="descripcion">
+                Ordenados por llegada. El pedido más antiguo aparece primero.
+            </p>
+
+            {% for comanda in pendientes %}
+
+                <article class="tarjeta pendiente">
+
+                    <div class="tarjeta-cabecera">
+                        <div>
+                            <h3>
+                                Pedido #{{ comanda.pedido.id }} · Comanda #{{ comanda.id }}
+                            </h3>
+
+                            <div class="fecha">
+                                {% if comanda.pedido.mesa %}
+                                    Mesa {{ comanda.pedido.mesa.codigo }}
+                                {% else %}
+                                    Venta rápida
+                                {% endif %}
+                                <br>
+                                Recibido:
+                                {{ comanda.creada_en|date:"d/m/Y H:i:s" }}
+                            </div>
+                        </div>
+
+                        <span class="estado estado-pendiente">
+                            {{ comanda.get_estado_display }}
+                        </span>
+                    </div>
+
+                    <ul class="productos">
+                        {% for linea in comanda.lineas_cocina %}
+                            <li>
+                                <span class="cantidad">
+                                    {{ linea.cantidad }} ×
+                                </span>
+
+                                {{ linea.detalle.producto.nombre }}
+
+                                {% if linea.detalle.instrucciones %}
+                                    <div class="instruccion">
+                                        <strong>Preparación:</strong>
+                                        {{ linea.detalle.instrucciones }}
+                                    </div>
+                                {% endif %}
+                            </li>
+                        {% empty %}
+                            <li class="vacio">Esta comanda no tiene productos vinculados. Revisa sus líneas en Administración.</li>
+                        {% endfor %}
+                    </ul>
+
+                    {% if comanda.pedido.observaciones %}
+                        <div class="observacion">
+                            <strong>Observaciones:</strong>
+                            {{ comanda.pedido.observaciones }}
+                        </div>
+                    {% endif %}
+
+                    <form method="post"
+                          action="{% url 'operaciones:cocina' %}">
+                        {% csrf_token %}
+
+                        <input type="hidden"
+                               name="comanda_id"
+                               value="{{ comanda.id }}">
+
+                        <input type="hidden"
+                               name="accion"
+                               value="finalizar">
+
+                        <button type="submit" class="btn-finalizar">
+                            Marcar preparación como lista
+                        </button>
+                    </form>
+
+                </article>
+
+            {% empty %}
+
+                <div class="vacio">
+                    No hay pedidos pendientes de preparación.
+                </div>
+
+            {% endfor %}
+
+        </section>
+
+
+        <!-- PEDIDOS FINALIZADOS -->
+        <section class="columna">
+
+            <div class="encabezado-columna">
+                <h2>Pedidos finalizados</h2>
+                <span class="contador">{{ finalizadas|length }}</span>
+            </div>
+
+            <p class="descripcion">
+                Los últimos pedidos finalizados aparecen primero.
+            </p>
+
+            {% for comanda in finalizadas %}
+
+                <article class="tarjeta finalizada">
+
+                    <div class="tarjeta-cabecera">
+                        <div>
+                            <h3>
+                                Pedido #{{ comanda.pedido.id }} · Comanda #{{ comanda.id }}
+                            </h3>
+
+                            <div class="fecha">
+                                {% if comanda.pedido.mesa %}
+                                    Mesa {{ comanda.pedido.mesa.codigo }}
+                                {% else %}
+                                    Venta rápida
+                                {% endif %}
+                                <br>
+                                Recibido:
+                                {{ comanda.creada_en|date:"d/m/Y H:i:s" }}
+                                <br>
+                                Finalizado:
+                                {{ comanda.finalizada_en|date:"d/m/Y H:i:s" }}
+                            </div>
+                        </div>
+
+                        <span class="estado estado-lista">
+                            Lista
+                        </span>
+                    </div>
+
+                    <ul class="productos">
+                        {% for linea in comanda.lineas_cocina %}
+                            <li>
+                                <span class="cantidad">
+                                    {{ linea.cantidad }} ×
+                                </span>
+
+                                {{ linea.detalle.producto.nombre }}
+
+                                {% if linea.detalle.instrucciones %}
+                                    <div class="instruccion">
+                                        <strong>Preparación:</strong>
+                                        {{ linea.detalle.instrucciones }}
+                                    </div>
+                                {% endif %}
+                            </li>
+                        {% empty %}
+                            <li class="vacio">Esta comanda no tiene productos vinculados. Revisa sus líneas en Administración.</li>
+                        {% endfor %}
+                    </ul>
+
+                    {% if comanda.pedido.observaciones %}
+                        <div class="observacion">
+                            <strong>Observaciones:</strong>
+                            {{ comanda.pedido.observaciones }}
+                        </div>
+                    {% endif %}
+
+                    <form method="post"
+                          action="{% url 'operaciones:cocina' %}">
+                        {% csrf_token %}
+
+                        <input type="hidden"
+                               name="comanda_id"
+                               value="{{ comanda.id }}">
+
+                        <input type="hidden"
+                               name="accion"
+                               value="reabrir">
+
+                        <button type="submit" class="btn-reabrir">
+                            Devolver a pendientes
+                        </button>
+                    </form>
+
+                </article>
+
+            {% empty %}
+
+                <div class="vacio">
+                    Todavía no hay preparaciones finalizadas.
+                </div>
+
+            {% endfor %}
+
+        </section>
+
+    </div>
+
+    <p class="aviso">
+        Los pedidos se actualizan automáticamente cada 20 segundos.
+        Finalizar en Cocina no significa entregar al cliente.
+    </p>
+
+</main>
+
+<script>
+    // Actualizar la información sin modificar los datos.
+    // Los botones envían cambios mediante POST con CSRF.
+
+    setInterval(function () {
+        if (document.visibilityState === "visible") {
+            window.location.reload();
+        }
+    }, 20000);
+</script>
+
+</body>
+</html>

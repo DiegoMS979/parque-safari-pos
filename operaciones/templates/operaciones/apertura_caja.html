@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apertura de caja | Parque Safari POS</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf3ee; color: #18372a; font-family: Arial, sans-serif; }
+    header { background: #194c38; color: white; padding: 22px max(22px, calc((100vw - 1080px)/2)); }
+    header h1 { margin: 0; font-size: 25px; }
+    main { padding: 32px 16px; }
+    .card { margin: 0 auto; background: white; max-width: 670px; padding: 34px; border-radius: 18px; box-shadow: 0 10px 35px #163b2815; }
+    h2 { margin: 0 0 12px; font-size: 27px; }
+    .sub { color: #567063; line-height: 1.6; margin-bottom: 25px; }
+    .user { background: #eff7f1; border-radius: 12px; padding: 13px 16px; margin: 18px 0; }
+    .choices { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+    .choice { display: block; padding: 19px 10px; border: 2px solid #d4e5d9; border-radius: 13px; text-align: center; font-weight: bold; cursor: pointer; position: relative; }
+    .choice:has(input:checked) { border-color: #216748; background: #eff7f1; }
+    .choice input { display: block; margin: 0 auto 10px; accent-color: #216748; }
+    .summary { border: 1px solid #c4dfcd; border-radius: 13px; padding: 21px; background: #f3faf5; margin: 23px 0; }
+    .summary span { display: block; font-size: 13px; color: #587564; margin-bottom: 7px; }
+    #total { font-size: 32px; font-weight: bold; }
+    button { display: block; width: 100%; padding: 16px; border: 0; border-radius: 12px; background: #216748; color: white; font-size: 17px; font-weight: bold; cursor: pointer; }
+    button:hover { background: #174b35; }
+    .hint { font-size: 13px; color: #657c6c; line-height: 1.5; }
+    .error { background: #fff1ed; color: #8d2e1d; padding: 12px 15px; border-radius: 10px; margin-bottom: 20px; }
+    @media (max-width: 500px) { .card { padding: 23px 18px; } .choices { grid-template-columns: 1fr; } .choice input { display: inline-block; margin: 0 8px 0 0; vertical-align: middle; } }
+  </style>
+</head>
+<body>
+<header style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+  <h1>PARQUE SAFARI | Apertura de caja</h1>
+  <form action="{% url 'usuarios:logout' %}" method="post" style="margin:0;">
+    {% csrf_token %}
+    <button type="submit" style="display:inline-block;width:auto;background:white;color:#194c38;border:0;border-radius:9px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;">
+      Cerrar sesión
+    </button>
+  </form>
+</header>
+<main>
+  <section class="card">
+    <h2>Iniciar jornada</h2>
+    <p class="sub">Antes de registrar ventas, selecciona el préstamo de sencillo que recibes para tu caja. Este fondo no forma parte de las ventas del día.</p>
+    <div class="user"><strong>Cajero:</strong> {{ request.user.username }}</div>
+    {% if messages %}
+      {% for message in messages %}<div class="error" role="alert">{{ message }}</div>{% endfor %}
+    {% endif %}
+    <form method="post" action="{% url 'caja:apertura' %}">
+      {% csrf_token %}
+      <p><strong>Selecciona el fondo inicial</strong></p>
+      <div class="choices">
+        {% for valor, etiqueta in fondos %}
+          <label class="choice">
+            <input type="radio" name="fondo" value="{{ valor }}" {% if valor == 40000 %}checked{% endif %} required>
+            {{ etiqueta }}
+          </label>
+        {% endfor %}
+      </div>
+      <div class="summary">
+        <span>Préstamo inicial de sencillo</span>
+        <div id="total" aria-live="polite">$40.000</div>
+      </div>
+      <p class="hint">Al finalizar la jornada, este monto deberá considerarse al cuadrar el efectivo y devolver el fondo prestado.</p>
+      <button type="submit">Confirmar apertura de caja</button>
+    </form>
+  </section>
+</main>
+<script>
+  const dinero = new Intl.NumberFormat('es-CL', {style: 'currency', currency: 'CLP', maximumFractionDigits: 0});
+  for (const radio of document.querySelectorAll('input[name="fondo"]')) {
+    radio.addEventListener('change', () => {
+      if (radio.checked) document.getElementById('total').textContent = dinero.format(Number(radio.value));
+    });
+  }
+</script>
+</body>
+</html>

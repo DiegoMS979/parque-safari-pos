@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Trabajadores{% endblock %} | Parque Safari POS</title>
+  <style>
+    :root{--verde:#194c38;--verde2:#206548;--fondo:#edf4ef;--texto:#193b31;--muted:#647d73;--borde:#c9e0d1;--claro:#e8f3ec;--rojo:#a32b2b}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--fondo);color:var(--texto);font-family:Arial,Helvetica,sans-serif;line-height:1.5}
+    header{background:var(--verde);color:#fff;padding:20px clamp(18px,4vw,64px);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+    header h1{font-size:25px;margin:0} header p{color:#cfe3d6;font-size:13px;margin:2px 0 0}
+    nav{display:flex;gap:12px;flex-wrap:wrap;align-items:center} nav a,nav button{color:#fff;font-size:14px;font-weight:700;background:transparent;border:0;text-decoration:underline;cursor:pointer;font-family:inherit}
+    nav form{margin:0}
+    main{max-width:1180px;margin:34px auto;padding:0 18px}
+    h2{font-size:27px;margin:0 0 5px} p.sub{margin:0;color:var(--muted)}
+    .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:25px}
+    .btn{display:inline-block;background:var(--verde2);color:#fff;border:1px solid var(--verde2);padding:11px 17px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;border-radius:9px;font-family:inherit}
+    .btn:hover{filter:brightness(1.1)} .btn.alt{background:#e5f0e8;color:var(--verde);border-color:var(--borde)}
+    .btn.mini{font-size:13px;padding:8px 10px;white-space:nowrap}
+    .panel,.stat{background:#fff;border:1px solid var(--borde);border-radius:16px;padding:24px}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 25px}
+    .stat span{font-size:13px;color:var(--muted)} .stat strong{display:block;font-size:29px}
+    table{border-collapse:collapse;width:100%;font-size:14px} th,td{padding:14px;border-bottom:1px solid #dcebe0;text-align:left;vertical-align:middle}
+    th{background:#f1f7f3;font-size:12px} tr:last-child td{border-bottom:none}
+    .table-scroll{overflow-x:auto;border:1px solid var(--borde);border-radius:11px}
+    .pill{display:inline-block;padding:4px 10px;border-radius:99px;font-weight:700;font-size:12px;background:#dff4e7;color:#175839;white-space:nowrap}
+    .pill.off{background:#f7e8e8;color:#963f3f} .actions{display:flex;gap:7px;flex-wrap:wrap}
+    .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+    .field{min-width:0}.field label{font-weight:700;display:block;margin-bottom:6px}
+    input:not([type=checkbox]),select{display:block;width:100%;padding:12px 13px;border:1px solid #bad6c4;border-radius:10px;background:#fff;color:var(--texto);font:inherit}
+    input:focus,select:focus{outline:2px solid #77ac8b;outline-offset:1px}
+    .field.checkbox{display:flex;align-items:center;gap:10px;background:#f1f7f3;padding:12px;border-radius:10px;border:1px solid var(--borde)}
+    .field.checkbox input{height:17px;width:17px;margin:0}.field.checkbox label{margin:0}
+    .hint{font-size:12px;color:var(--muted);margin-top:5px}
+    .errorlist{color:var(--rojo);font-size:13px;margin:6px 0;padding-left:18px}
+    .notice{background:#e5f5e9;color:#125638;border:1px solid #bce0c5;border-radius:10px;padding:12px 16px;margin-bottom:14px}
+    .errors{background:#fff1f1;color:#8e2929;border:1px solid #e8bebe;border-radius:10px;padding:12px 16px;margin-bottom:14px}
+    .form-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+    .info{background:#f1f7f3;border:1px solid var(--borde);border-radius:10px;padding:14px;margin-top:20px;color:var(--muted);font-size:13px}
+    @media(max-width:700px){.formgrid,.stats{grid-template-columns:1fr}header h1{font-size:21px}.panel{padding:17px}}
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>PARQUE SAFARI | Trabajadores</h1><p>Administración de accesos y roles · MySQL</p></div>
+  <nav aria-label="Navegación">
+    <a href="/administrador/gestion-demo/">Volver a reportes</a>
+    <form method="post" action="{% url 'usuarios:logout' %}">
+      {% csrf_token %}<button type="submit">Cerrar sesión</button>
+    </form>
+  </nav>
+</header>
+<main>
+  {% for mensaje in messages %}<div role="status" class="notice">{{ mensaje }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

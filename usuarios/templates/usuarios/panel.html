@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel principal | Parque Safari POS</title>
+  <style>
+    :root {
+      --verde: #194b39;
+      --verde-2: #226c50;
+      --texto: #193a30;
+      --secundario: #657d73;
+      --fondo: #edf4ef;
+      --borde: #d3e3d8;
+      --blanco: #fff;
+      --sombra: 0 14px 32px rgba(15, 54, 36, .075);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: var(--fondo); color: var(--texto); }
+    a { color: inherit; }
+    .cabecera { background: var(--verde); color: white; padding: 18px clamp(18px, 4vw, 64px); }
+    .cabecera-contenido { max-width: 1320px; margin: auto; display: flex; justify-content: space-between; gap: 22px; align-items: center; flex-wrap: wrap; }
+    .marca { display: flex; align-items: center; gap: 14px; }
+    .marca-icono { display: grid; place-items: center; width: 48px; height: 48px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; font-size: 25px; }
+    .marca-titulo { display: block; font-size: 21px; font-weight: 800; letter-spacing: -.4px; }
+    .marca-subtitulo { display: block; margin-top: 3px; font-size: 13px; color: #d2e6d9; }
+    .sesion { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .usuario { color: #f4fff7; font-size: 14px; }
+    .salir { cursor: pointer; font: inherit; color: white; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.36); border-radius: 10px; padding: 10px 14px; font-weight: 700; }
+    .salir:hover, .salir:focus-visible { background: rgba(255,255,255,.22); }
+    main { max-width: 1320px; margin: 0 auto; padding: 34px clamp(18px, 4vw, 48px) 58px; }
+    .bienvenida { border: 1px solid var(--borde); border-radius: 22px; background: white; padding: clamp(24px,4vw,38px); display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; box-shadow: var(--sombra); }
+    .eyebrow { color: var(--verde-2); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; }
+    h1 { font-size: clamp(27px,3.6vw,40px); margin: 0 0 12px; letter-spacing: -.7px; }
+    .bienvenida p { margin: 0; max-width: 660px; color: var(--secundario); line-height: 1.65; font-size: 16px; }
+    .etiqueta-rol { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #c5e5d1; border-radius: 100px; background: #e9f7ed; padding: 10px 16px; font-size: 13px; font-weight: 800; color: #246348; }
+    .etiqueta-rol:before { content: ''; height: 8px; width: 8px; border-radius: 50%; background: #269958; }
+    .encabezado-seccion { margin: 34px 0 18px; }
+    h2 { margin: 0 0 7px; font-size: 23px; letter-spacing: -.3px; }
+    .encabezado-seccion p { margin: 0; color: var(--secundario); font-size: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
+    .modulo { text-decoration: none; background: white; border: 1px solid var(--borde); border-radius: 19px; padding: 24px; min-height: 200px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 5px 18px rgba(12,53,32,.025); transition: transform .16s, box-shadow .16s, border-color .16s; }
+    .modulo:hover, .modulo:focus-visible { border-color: #80b99b; box-shadow: var(--sombra); transform: translateY(-3px); outline: none; }
+    .modulo-icono { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; background: #e8f3eb; font-size: 26px; }
+    .modulo h3 { margin: 18px 0 7px; font-size: 20px; letter-spacing: -.2px; }
+    .modulo p { font-size: 14px; line-height: 1.6; color: var(--secundario); margin: 0 0 16px; }
+    .ir { color: #176c4a; display: inline-flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 800; }
+    .modulo.destacado { background: #1f6047; border-color: #1f6047; color: white; }
+    .modulo.destacado .modulo-icono { background: rgba(255,255,255,.15); }
+    .modulo.destacado p { color: #dcefe3; }
+    .modulo.destacado .ir { color: white; }
+    .nota { border: 1px solid var(--borde); background: #f8fcf9; border-radius: 14px; color: #547467; padding: 16px 18px; margin-top: 25px; line-height: 1.55; font-size: 14px; }
+    footer { text-align: center; padding-top: 32px; font-size: 13px; color: #72867b; }
+    @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } .cabecera { padding: 16px; } main { padding: 22px 15px 38px; } .bienvenida { padding: 24px; } .modulo { min-height: 175px; } .marca-titulo { font-size: 18px; } }
+  </style>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="cabecera-contenido">
+      <div class="marca">
+        <span class="marca-icono" aria-hidden="true">🌿</span>
+        <div>
+          <span class="marca-titulo">PARQUE SAFARI | POS</span>
+          <span class="marca-subtitulo">Sistema de gestión y operaciones</span>
+        </div>
+      </div>
+      <div class="sesion">
+        <span class="usuario">Usuario: <strong>{{ request.user.username }}</strong></span>
+        <form method="post" action="{% url 'usuarios:logout' %}" style="margin:0">
+          {% csrf_token %}
+          <button class="salir" type="submit">Cerrar sesión</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="bienvenida" aria-label="Bienvenida">
+      <div>
+        <div class="eyebrow">Panel principal</div>
+        <h1>Hola, {{ request.user.first_name|default:request.user.username }}</h1>
+        <p>Selecciona la sección en la que vas a trabajar. Los accesos se muestran según tu rol dentro del sistema.</p>
+      </div>
+      <div class="etiqueta-rol">
+        {% if request.user.is_superuser or request.user.rol.nombre == 'ADMINISTRADOR' %}Administrador
+        {% elif request.user.rol.nombre == 'CAJERO' %}Cajero
+        {% elif request.user.rol.nombre == 'MESERO' %}Mesero
+        {% elif request.user.rol.nombre == 'COCINA' %}Cocina
+        {% elif request.user.rol.nombre == 'BARRA' %}Barra
+        {% else %}Sin rol asignado{% endif %}
+      </div>
+    </section>
+
+    <div class="encabezado-seccion">
+      <h2>Accesos de trabajo</h2>
+      <p>Entra directamente a tus herramientas, sin pasar por pantallas intermedias.</p>
+    </div>
+
+    <div class="grid">
+      {% if request.user.is_superuser or request.user.rol.nombre == 'ADMINISTRADOR' %}
+        <a class="modulo destacado" href="/administrador/gestion-demo/">
+          <div><span class="modulo-icono" aria-hidden="true">📊</span><h3>Reportes y administración</h3><p>Supervisa las ventas, los turnos de caja y el estado de las mesas.</p></div>
+          <span class="ir">Abrir reportes <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="modulo" href="/administrador/trabajadores/">
+          <div><span class="modulo-icono" aria-hidden="true">👥</span><h3>Trabajadores del sistema</h3><p>Crea y administra las cuentas de los usuarios que acceden al POS.</p></div>
+          <span class="ir">Gestionar accesos <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="modulo" href="/libretas/">
+          <div><span class="modulo-icono" aria-hidden="true">📒</span><h3>Libretas de consumo</h3><p>Consulta los trabajadores internos y sus libretas permanentes.</p></div>
+          <span class="ir">Ver libretas <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="modulo" href="/barra/">
+          <div><span class="modulo-icono" aria-hidden="true">🥤</span><h3>Supervisión de Barra</h3><p>Revisa las comandas de bebidas y su estado de preparación.</p></div>
+          <span class="ir">Ir a Barra <span aria-hidden="true">→</span></span>
+        </a>
+        {% if request.user.is_superuser %}
+          <a class="modulo" href="/admin/">
+            <div><span class="modulo-icono" aria-hidden="true">⚙️</span><h3>Administración técnica</h3><p>Accede al administrador de Django para configurar los datos maestros.</p></div>
+            <span class="ir">Abrir administración <span aria-hidden="true">→</span></span>
+          </a>
+        {% endif %}
+      {% elif request.user.rol.nombre == 'CAJERO' %}
+        <a class="modulo destacado" href="/cajero/venta-demo/">
+          <div><span class="modulo-icono" aria-hidden="true">🛒</span><h3>Venta rápida</h3><p>Registra ventas, selecciona productos y genera pedidos.</p></div>
+          <span class="ir">Iniciar venta <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="modulo" href="/pagos/">
+          <div><span class="modulo-icono" aria-hidden="true">💳</span><h3>Cobros</h3><p>Consulta los pedidos pendientes de pago y registra los cobros.</p></div>
+          <span class="ir">Abrir cobros <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="modulo" href="/consumos-internos/">
+          <div><span class="modulo-icono" aria-hidden="true">📒</span><h3>Consumo interno</h3><p>Anota compras a crédito en la libreta existente de cada trabajador.</p></div>
+          <span class="ir">Anotar consumo <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="modulo" href="/caja/cierre/">
+          <div><span class="modulo-icono" aria-hidden="true">🧾</span><h3>Cierre de caja</h3><p>Revisa el efectivo esperado y realiza el cierre de tu turno.</p></div>
+          <span class="ir">Ir a cierre <span aria-hidden="true">→</span></span>
+        </a>
+      {% elif request.user.rol.nombre == 'MESERO' %}
+        <a class="modulo destacado" href="/mesero/mesas-demo/">
+          <div><span class="modulo-icono" aria-hidden="true">🍽️</span><h3>Mesas y pedidos</h3><p>Consulta las 56 mesas, toma pedidos y registra entregas.</p></div>
+          <span class="ir">Gestionar mesas <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="modulo" href="/mesero/liberar-sin-consumo/">
+          <div><span class="modulo-icono" aria-hidden="true">✅</span><h3>Liberar sin consumo</h3><p>Libera una mesa cuando los clientes se retiran antes de ordenar, dejando un registro.</p></div>
+          <span class="ir">Ver mesas elegibles <span aria-hidden="true">→</span></span>
+        </a>
+      {% elif request.user.rol.nombre == 'COCINA' %}
+        <a class="modulo destacado" href="/cocina/">
+          <div><span class="modulo-icono" aria-hidden="true">👨‍🍳</span><h3>Comandas de Cocina</h3><p>Revisa pedidos por orden de llegada y marca las preparaciones como listas.</p></div>
+          <span class="ir">Abrir Cocina <span aria-hidden="true">→</span></span>
+        </a>
+      {% elif request.user.rol.nombre == 'BARRA' %}
+        <a class="modulo destacado" href="/barra/">
+          <div><span class="modulo-icono" aria-hidden="true">🥤</span><h3>Comandas de Barra</h3><p>Revisa bebidas pendientes, instrucciones especiales y preparaciones terminadas.</p></div>
+          <span class="ir">Abrir Barra <span aria-hidden="true">→</span></span>
+        </a>
+      {% else %}
+        <div class="modulo">
+          <div><span class="modulo-icono" aria-hidden="true">🔒</span><h3>Acceso pendiente</h3><p>Esta cuenta no tiene un rol válido. Solicita al Administrador que configure tus permisos.</p></div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="nota">🔐 Cada trabajador solo debe acceder a las funciones autorizadas por su rol. Esta pantalla muestra accesos directos; las validaciones de seguridad deben mantenerse también en las vistas de Django.</div>
+    <footer>PARQUE SAFARI POS · Panel de operaciones</footer>
+  </main>
+</body>
+</html>

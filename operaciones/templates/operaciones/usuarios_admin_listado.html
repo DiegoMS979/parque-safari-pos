@@ -1,0 +1,39 @@
+{% extends "operaciones/usuarios_admin_base.html" %}
+{% block title %}Gestión de trabajadores{% endblock %}
+{% block content %}
+  <div class="headrow">
+    <div><h2>Gestión de trabajadores</h2><p class="sub">Crea cuentas, asigna roles y gestiona sus accesos.</p></div>
+    <a class="btn" href="{% url 'admin_usuarios:crear' %}">+ Nuevo trabajador</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Trabajadores registrados</span><strong>{{ cantidad }}</strong></div>
+    <div class="stat"><span>Cuentas activas</span><strong>{{ activos }}</strong></div>
+  </div>
+  <section class="panel">
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Opciones</th></tr></thead>
+        <tbody>
+          {% for u in usuarios %}
+            <tr>
+              <td><strong>{{ u.username }}</strong></td>
+              <td>{{ u.get_full_name|default:"—" }}</td>
+              <td>{{ u.email|default:"—" }}</td>
+              <td>{{ u.rol|default:"Sin rol" }}</td>
+              <td>{% if u.is_active %}<span class="pill">Activa</span>{% else %}<span class="pill off">Desactivada</span>{% endif %}</td>
+              <td>
+                <div class="actions">
+                  <a class="btn mini alt" href="{% url 'admin_usuarios:editar' u.pk %}">Editar</a>
+                  <a class="btn mini alt" href="{% url 'admin_usuarios:cambiar_clave' u.pk %}">Contraseña</a>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">Todavía no hay trabajadores creados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="info">Para conservar el historial de ventas y auditoría, las cuentas se desactivan en lugar de eliminarse. Los superusuarios técnicos no se editan desde esta sección.</div>
+  </section>
+{% endblock %}

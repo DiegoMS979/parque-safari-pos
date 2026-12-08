@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liberar mesa sin consumo | Parque Safari POS</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; font-family:Arial,sans-serif; color:#153b30; background:#ecf3ef; }
+header { padding:21px 4%; background:#194c38; color:white; display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap; }
+header h1 {font-size:23px;margin:0;} a.back{color:white;font-weight:bold;}
+main {max-width:1100px;margin:35px auto;padding:0 20px;}
+h2 {font-size:29px;margin:0 0 8px;} .muted{color:#59746a;} .panel {background:#fff;border:1px solid #cde1d4;border-radius:16px;padding:25px;margin-top:24px;}
+.mensaje{background:#e6f4eb;border:1px solid #b7d8c3;border-radius:8px;padding:12px 16px;margin:10px 0;}
+.fila{display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:center;padding:18px 0;border-top:1px solid #d8e5dd;}
+.fila:first-of-type{border-top:0;} .mesa{font-size:23px;font-weight:bold;} .estado{font-size:13px;color:#666;margin-top:7px;}
+form{display:flex;gap:10px;flex-wrap:wrap;align-items:center;} input[type=text]{border:1px solid #bcd8c7;border-radius:9px;padding:12px;min-width:235px;flex:1;}
+button{border:0;border-radius:9px;background:#206b4f;color:#fff;padding:13px 16px;font-weight:bold;cursor:pointer;} button:focus-visible,a:focus-visible{outline:3px solid #d4a25a;outline-offset:2px;}
+.aviso{background:#fff2df;color:#7a4b00;padding:10px 13px;border-radius:8px;}
+@media(max-width:720px){.fila{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<header><h1>PARQUE SAFARI | Liberar mesas sin consumo</h1><a class="back" href="/mesero/mesas-demo/">Volver a Mesas y pedidos</a></header>
+<main>
+  <h2>Mesas ocupadas sin consumo</h2>
+  <p class="muted">Solo se puede liberar una mesa que tenga una única cuenta abierta, sin productos, comandas ni pagos. La cuenta se conserva como <strong>anulada</strong> en MySQL.</p>
+  {% for message in messages %}<div class="mensaje" role="status">{{ message }}</div>{% endfor %}
+  <section class="panel">
+    <h3>Mesas ocupadas: {{ mesas_ocupadas }}</h3>
+    {% for fila in filas %}
+    <div class="fila">
+      <div><div class="mesa">Mesa {{ fila.mesa.codigo }}</div>
+      {% if fila.cuenta %}<div class="estado">Cuenta #{{ fila.cuenta.pk }} · Abierta, sin consumo</div>{% endif %}</div>
+      <div>
+      {% if fila.habilitada_liberar %}
+      <form method="post" onsubmit="return confirm('¿Confirmas que los clientes se retiraron sin consumir? La cuenta quedará anulada.');">
+        {% csrf_token %}
+        <input type="hidden" name="mesa_codigo" value="{{ fila.mesa.codigo }}">
+        <input type="text" name="motivo" maxlength="250" aria-label="Motivo de liberación para mesa {{ fila.mesa.codigo }}" value="Clientes se retiraron antes de realizar un pedido">
+        <button type="submit">Liberar mesa {{ fila.mesa.codigo }}</button>
+      </form>
+      {% else %}
+      <div class="aviso">No se puede liberar desde aquí. {{ fila.razon_bloqueo }}</div>
+      {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <p>Todas las mesas están libres.</p>
+    {% endfor %}
+  </section>
+</main>
+</body>
+</html>

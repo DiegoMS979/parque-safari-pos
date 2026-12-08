@@ -1,0 +1,43 @@
+{% load moneda %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comprobante de cierre | Parque Safari POS</title>
+<style>
+*{box-sizing:border-box}body{font:16px Arial,Helvetica,sans-serif;background:#edf3ee;color:#17372a;margin:0}header{background:#194c38;color:white;padding:22px clamp(20px,4vw,55px)}header h1{font-size:24px;margin:0}main{max-width:850px;padding:20px;margin:22px auto 45px}.card{background:white;border:1px solid #cfe0d4;border-radius:17px;padding:35px}.etiqueta{background:#ddf1e4;padding:9px 16px;border-radius:25px;display:inline-block;font-weight:bold;color:#216748}.line{display:flex;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid #e0e9e3}.line strong{text-align:right}.destaque{font-size:23px}.nota{background:#eff6f0;border-radius:10px;padding:15px;margin-top:18px;white-space:pre-wrap}.btn{display:inline-block;background:#216748;color:white;text-decoration:none;padding:13px 20px;font-weight:bold;border-radius:10px;margin-top:22px}.muted{color:#526d60}.estado{font-weight:bold}
+@media(max-width:600px){.card{padding:20px}.line{font-size:14px}.destaque{font-size:19px}}
+@media print{header,.btn{display:none}body{background:white}main{margin:0;padding:0}.card{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+ <h1>PARQUE SAFARI | Comprobante de cierre</h1>
+  <form action="{% url 'usuarios:logout' %}" method="post" style="margin:0;">
+    {% csrf_token %}
+    <button type="submit" style="display:inline-block;width:auto;background:white;color:#194c38;border:0;border-radius:9px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;">
+      Cerrar sesión
+    </button>
+  </form>
+</header>
+<main><div class="card">
+<div class="etiqueta">Turno cerrado</div>
+<h1>Cierre de Caja #{{ cierre.turno.pk }}</h1>
+<p class="muted">Cajero: {{ cierre.cerrado_por.username }} · {{ cierre.cerrado_en|date:"d/m/Y H:i" }}</p>
+<div class="line"><span>Fondo inicial prestado</span><strong>{{ cierre.turno.fondo_inicial|clp }}</strong></div>
+<div class="line"><span>Ventas en efectivo</span><strong>{{ cierre.ventas_efectivo|clp }}</strong></div>
+<div class="line"><span>Ventas con tarjeta</span><strong>{{ cierre.ventas_tarjeta|clp }}</strong></div>
+<div class="line"><span>Ventas por transferencia</span><strong>{{ cierre.ventas_transferencia|clp }}</strong></div>
+<div class="line"><span>Reposiciones de efectivo</span><strong>{{ cierre.reposiciones|clp }}</strong></div>
+<div class="line"><span>Retiros de efectivo</span><strong>{{ cierre.retiros|clp }}</strong></div>
+<div class="line"><span>Efectivo esperado</span><strong>{{ cierre.efectivo_esperado|clp }}</strong></div>
+<div class="line"><span>Efectivo físico contado</span><strong>{{ cierre.efectivo_contado|clp }}</strong></div>
+<div class="line destaque"><span>Diferencia de caja</span><strong>{% if cierre.diferencia > 0 %}Sobrante: {% elif cierre.diferencia < 0 %}Faltante: {% endif %}{{ cierre.diferencia|clp }}</strong></div>
+<div class="line"><span>Fondo efectivamente devuelto</span><strong>{{ cierre.fondo_devuelto|clp }}</strong></div>
+<div class="line destaque"><span>Efectivo restante tras devolver el fondo</span><strong>{{ cierre.efectivo_entregado|clp }}</strong></div>
+<p class="muted">El efectivo restante es el dinero físico después de devolver el fondo. Si hubo movimientos de caja o diferencias, no debe interpretarse automáticamente como el total de ventas en efectivo.</p>
+{% if cierre.observaciones %}<div class="nota"><strong>Observaciones:</strong>
+{{ cierre.observaciones }}</div>{% endif %}
+<a class="btn" href="{% url 'caja:apertura' %}">Iniciar una nueva jornada</a>
+<p class="muted" style="font-size:13px">Registro interno de control de caja. No sustituye documentos tributarios.</p>
+</div></main></body></html>

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consumos internos | Parque Safari POS</title>
+  <style>
+    :root{--verde:#1e6246;--oscuro:#113d2f;--fondo:#eaf3ed;--linea:#cfe1d4;--suave:#f5faf7;--texto:#183e30}
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fondo);color:var(--texto)}
+    header{background:#194d39;color:#fff;padding:20px clamp(16px,4vw,55px);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    h1{font-size:27px;margin:0 0 5px}header p{margin:0;opacity:.8;font-size:14px}
+    h2{font-size:22px;margin:0 0 16px}h3{font-size:18px;margin:0 0 12px}p{line-height:1.5}
+    main{max-width:1370px;padding:28px 20px;margin:auto}.columns{display:grid;grid-template-columns:minmax(310px,1fr) minmax(450px,1.45fr);gap:22px}
+    .panel{background:white;border:1px solid var(--linea);border-radius:17px;padding:23px;margin-bottom:22px}
+    a{color:var(--verde);text-decoration:none;font-weight:700}.toplink{color:white;text-decoration:underline}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}input,textarea{width:100%;font:inherit;border:1px solid #b9d4c2;border-radius:10px;padding:11px;color:var(--texto);background:white}
+    input:focus,textarea:focus{outline:2px solid #4c9972}label{display:block;font-weight:700;font-size:14px;margin-bottom:7px}
+    button,.button{display:inline-block;background:var(--verde);color:white;border:0;border-radius:9px;padding:12px 17px;cursor:pointer;font-weight:bold;font-size:14px}
+    button:disabled{opacity:.55;cursor:default}.muted{font-size:13px;color:#658070}.small{font-size:13px}
+    .entry{display:block;background:var(--suave);border:1px solid var(--linea);border-radius:10px;padding:14px;margin-bottom:9px}
+    .entry:hover{border-color:#3a9b6e}.pill{border-radius:18px;padding:5px 10px;background:#e0f3e6;font-size:12px;font-weight:bold}
+    .warning{background:#fff2e5;border:1px solid #ecc997;padding:13px;border-radius:10px;margin:12px 0;color:#724b1f}
+    .success{background:#e2f6e9;border:1px solid #afd8bb;padding:13px;border-radius:10px;margin:12px 0}
+    .product{display:grid;grid-template-columns:minmax(150px,1fr) 92px minmax(150px,1.1fr);gap:10px;align-items:center;border-top:1px solid var(--linea);padding:13px 0}
+    .product input[type=number]{max-width:92px}.product .name{font-weight:bold}.product .detail{font-size:13px;color:#668172;margin-top:4px}
+    .right{text-align:right}.summary{background:#f0f8f3;border:1px solid var(--linea);border-radius:12px;padding:16px;margin:13px 0}
+    .total{font-size:27px;font-weight:bold}table{border-collapse:collapse;width:100%}td,th{padding:10px 6px;border-bottom:1px solid var(--linea);text-align:left}th{font-size:13px}.no-margin{margin:0}
+    @media(max-width:950px){.columns{grid-template-columns:1fr}.product{grid-template-columns:1fr 90px}.product .instructions{grid-column:1/-1}}@media(max-width:570px){.product{grid-template-columns:1fr 75px}.panel{padding:16px}h1{font-size:23px}}
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>PARQUE SAFARI | Consumo interno</h1><p>Libretas permanentes de trabajadores · MySQL</p></div>
+  
+  <nav style="
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-left: auto;
+      flex-wrap: wrap;
+  ">
+      <a href="/cajero/venta-demo/" style="
+          color: white;
+          text-decoration: underline;
+          font-weight: bold;
+      ">
+          Volver a venta rápida
+      </a>
+
+      <a href="{% url 'usuarios:cajero' %}" style="
+          color: white;
+          text-decoration: underline;
+          font-weight: bold;
+      ">
+          Volver al panel de Caja
+      </a>
+  </nav>
+
+  
+
+</header>
+<main>
+  {% for aviso in messages %}<div class="success" role="status">{{ aviso }}</div>{% endfor %}
+  {% if error %}<div class="warning" role="alert"><strong>No se registró el consumo:</strong> {{ error }}</div>{% endif %}
+  <div class="columns">
+    <div>
+      <section class="panel">
+        <h2>Buscar libreta existente</h2>
+        <form method="get" class="row">
+          <div style="flex:1;min-width:180px"><label for="q">Trabajador o código</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="Ejemplo: TR-001 o Carlos"></div>
+          <button type="submit">Buscar</button>
+        </form>
+        <p class="muted">Selecciona la misma libreta cada vez que el trabajador compre. No se crea una nueva.</p>
+        {% for libreta in libretas %}
+          <a class="entry" href="{% url 'consumos:inicio' %}?libreta={{ libreta.pk }}">
+            <strong>{{ libreta.trabajador.nombres }} {{ libreta.trabajador.apellidos }}</strong>
+            <div class="small">{{ libreta.trabajador.codigo }} · {{ libreta.trabajador.area }}</div>
+            {% if not libreta.habilitada or not libreta.trabajador.activo %}<span class="pill" style="background:#ffe7e1;color:#8f261c">No habilitada</span>{% endif %}
+          </a>
+        {% empty %}
+          <p class="muted">No se encontraron libretas con esa búsqueda.</p>
+        {% endfor %}
+        <p class="muted">Se muestran hasta 40 resultados.</p>
+      </section>
+      {% if seleccionada %}
+        <section class="panel">
+          <h2>Libreta de {{ seleccionada.trabajador.nombres }} {{ seleccionada.trabajador.apellidos }}</h2>
+          <p class="no-margin"><strong>Código:</strong> {{ seleccionada.trabajador.codigo }}</p>
+          <p><strong>Área:</strong> {{ seleccionada.trabajador.area }}</p>
+          <div class="summary"><div class="muted">Total acumulado de cargos registrados</div><div class="total" data-clp="{{ acumulado }}">${{ acumulado }}</div><div class="muted">Los abonos y cierres mensuales se implementarán después.</div></div>
+          <h3>Últimos consumos</h3>
+          {% if cargos %}
+            <table><thead><tr><th>Fecha</th><th>Pedido</th><th>Estado</th><th class="right">Cargo</th></tr></thead><tbody>
+            {% for cargo in cargos %}<tr><td class="small">{{ cargo.registrado_en|date:"d/m/Y H:i" }}</td><td>#{{ cargo.pedido_id }}</td><td>{{ cargo.get_estado_display }}</td><td class="right" data-clp="{{ cargo.total }}">${{ cargo.total }}</td></tr>{% endfor %}
+            </tbody></table>
+          {% else %}<p class="muted">Esta libreta todavía no tiene consumos.</p>{% endif %}
+        </section>
+      {% endif %}
+    </div>
+    <div>
+      <section class="panel">
+        <h2>Registrar consumo a crédito</h2>
+        {% if not seleccionada %}
+          <p>Selecciona primero una libreta del listado de la izquierda.</p>
+        {% elif not seleccionada.habilitada or not seleccionada.trabajador.activo %}
+          <div class="warning">El trabajador o su libreta están inactivos. No se permiten nuevos cargos.</div>
+        {% else %}
+          <div class="success"><strong>Trabajador:</strong> {{ seleccionada.trabajador.nombres }} {{ seleccionada.trabajador.apellidos }} ({{ seleccionada.trabajador.codigo }})</div>
+          <p class="muted">Selecciona las cantidades. Los precios se obtendrán de MySQL al confirmar el registro.</p>
+          <form method="post" id="form-consumo">
+            {% csrf_token %}
+            <input type="hidden" name="libreta_id" value="{{ seleccionada.pk }}">
+            {% for producto in productos %}
+              <div class="product">
+                <div><div class="name">{{ producto.nombre }}</div><div class="detail"><span data-clp="{{ producto.precio }}">${{ producto.precio }}</span> · {{ producto.get_destino_display }} · {{ producto.punto_venta.nombre }}</div></div>
+                <div><label for="cantidad_{{ producto.pk }}">Cantidad</label><input id="cantidad_{{ producto.pk }}" type="number" min="0" max="99" step="1" value="0" name="cantidad_{{ producto.pk }}" data-precio="{{ producto.precio }}"></div>
+                <div class="instructions"><label for="instrucciones_{{ producto.pk }}">Indicaciones (opcional)</label><input id="instrucciones_{{ producto.pk }}" name="instrucciones_{{ producto.pk }}" maxlength="500" placeholder="Ejemplo: Sin hielo"></div>
+              </div>
+            {% empty %}<p>No hay productos activos en el catálogo.</p>{% endfor %}
+            <div class="summary"><div class="muted">Total estimado de esta compra</div><div class="total" id="estimado">$0</div><div class="muted">El monto definitivo se calcula nuevamente en el servidor.</div></div>
+            <label for="observaciones">Observaciones generales (opcional)</label>
+            <textarea id="observaciones" name="observaciones" maxlength="1000" rows="2" placeholder="Detalles del consumo"></textarea>
+            <div style="margin:16px 0"><label style="font-weight:normal"><input type="checkbox" name="confirmar_identidad" value="si" required style="width:auto;margin-right:9px">Confirmo que verifiqué la identidad del trabajador y autoricé anotar este cargo en su libreta.</label></div>
+            <div class="warning"><strong>Este registro no es un pago.</strong> Generará un pedido, comandas para Cocina/Barra según los productos y una deuda en la libreta. No aumentará el dinero de Caja.</div>
+            <button type="submit" id="registrar">Confirmar consumo en libreta</button>
+          </form>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+  const dinero = numero => '$' + Number(numero).toLocaleString('es-CL');
+  document.querySelectorAll('[data-clp]').forEach(elemento => {
+    elemento.textContent = dinero(elemento.dataset.clp);
+  });
+  const formulario = document.getElementById('form-consumo');
+  if (formulario) {
+    const cantidades = Array.from(formulario.querySelectorAll('[data-precio]'));
+    const estimado = document.getElementById('estimado');
+    const actualizar = () => {
+      const suma = cantidades.reduce((acumulado, entrada) => {
+        const cantidad = Number.parseInt(entrada.value, 10) || 0;
+        return acumulado + Math.max(0, cantidad) * Number(entrada.dataset.precio);
+      }, 0);
+      estimado.textContent = dinero(suma);
+    };
+    cantidades.forEach(entrada => entrada.addEventListener('input', actualizar));
+    formulario.addEventListener('submit', evento => {
+      if (!cantidades.some(entrada => Number(entrada.value) > 0)) {
+        evento.preventDefault();
+        alert('Selecciona al menos un producto.');
+        return;
+      }
+      document.getElementById('registrar').disabled = true;
+    });
+    actualizar();
+  }
+</script>
+</body>
+</html>

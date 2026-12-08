@@ -1,0 +1,111 @@
+{% load moneda %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cierre de caja | Parque Safari POS</title>
+<style>
+:root{--verde:#194c38;--verde2:#216748;--fondo:#edf3ee;--borde:#cfe0d4;--texto:#17372a;--gris:#526d60;--naranja:#9d5a00}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);font:16px Arial,Helvetica,sans-serif;color:var(--texto)}
+header{background:var(--verde);padding:20px clamp(16px,4vw,55px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;color:#fff}header h1{margin:0;font-size:25px}header nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center}header nav a{color:white;font-weight:700}header nav a.btn{background:white;color:var(--verde);border-radius:9px;padding:10px 14px;text-decoration:none}
+main{max-width:1220px;margin:0 auto;padding:28px 20px 45px}h2{font-size:27px;margin:0 0 8px}h3{font-size:21px;margin:0 0 16px}.muted{color:var(--gris)}.sub{font-size:14px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:22px 0}.stat,.panel{border:1px solid var(--borde);background:white;border-radius:15px;padding:20px}.stat small{display:block;color:var(--gris);font-size:13px;margin-bottom:8px}.stat strong{font-size:25px;display:block}.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{margin-bottom:20px}.line{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-bottom:1px solid #e1ebe5}.line:last-child{border:0}.line strong{white-space:nowrap} .total{padding-top:18px;border-top:2px solid var(--borde);font-size:20px}.total strong{font-size:26px}
+label{font-weight:bold;display:block;margin-bottom:7px}input[type=number],select,textarea{width:100%;padding:13px;border:1px solid #b9d0c0;border-radius:10px;color:var(--texto);font:inherit;background:white}textarea{min-height:100px;resize:vertical}form .campo{margin:0 0 16px}button{font:inherit;font-weight:bold;cursor:pointer;border:0;background:var(--verde2);color:white;border-radius:10px;padding:14px 18px;width:100%}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #8ec4a1;outline-offset:2px}.muted-panel{background:#f1f8f2;border:1px solid #c4dccb;border-radius:10px;padding:14px;margin:15px 0}.warning{background:#fff5e6;border:1px solid #efcea1;border-radius:10px;padding:14px;margin:15px 0;color:#6d430c}.alert{background:#fff2e5;border:1px solid #edb979;border-radius:10px;padding:13px 16px;margin:15px 0}.success{background:#e2f1e7;border:1px solid #b6d9c0;border-radius:10px;padding:13px 16px;margin:15px 0}.check{display:flex;gap:10px;align-items:flex-start;font-weight:normal;line-height:1.4}.check input{margin-top:4px;flex:none}.item{border-bottom:1px solid var(--borde);padding:10px 0}.item:last-child{border:0}.diferencia{font-size:22px;font-weight:bold}
+@media(max-width:970px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:550px){.grid{grid-template-columns:1fr}main{padding:19px 12px}header h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header><h1>PARQUE SAFARI | Cierre de caja</h1><nav><a class="btn" href="{% url 'pagos:lista' %}">Volver a cobros</a><a href="{% url 'usuarios:cajero' %}">Volver al panel</a></nav></header>
+<main>
+<h2>Arqueo de caja #{{ turno.pk }}</h2>
+<p class="muted">Cajero: <strong>{{ request.user.username }}</strong> · Turno abierto: {{ turno.abierta_en|date:"d/m/Y H:i" }} · Fondo: {{ turno.fondo_inicial|clp }}</p>
+{% if messages %}{% for message in messages %}<div class="{% if message.tags == 'error' %}alert{% else %}success{% endif %}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+<section class="grid" aria-label="Resumen del turno">
+<div class="stat"><small>Préstamo inicial</small><strong>{{ turno.fondo_inicial|clp }}</strong></div>
+<div class="stat"><small>Ventas en efectivo</small><strong>{{ resumen.ventas_efectivo|clp }}</strong></div>
+<div class="stat"><small>Tarjeta / transferencia</small><strong>{{ resumen.ventas_tarjeta|clp }} / {{ resumen.ventas_transferencia|clp }}</strong></div>
+<div class="stat"><small>Efectivo esperado</small><strong>{{ resumen.efectivo_esperado|clp }}</strong></div>
+</section>
+<div class="layout">
+<div>
+<section class="panel" aria-label="Detalle de dinero esperado">
+<h3>Cálculo del dinero físico</h3>
+<div class="line"><span>Fondo inicial</span><strong>{{ turno.fondo_inicial|clp }}</strong></div>
+<div class="line"><span>+ Ventas en efectivo</span><strong>{{ resumen.ventas_efectivo|clp }}</strong></div>
+<div class="line"><span>+ Reposiciones registradas</span><strong>{{ resumen.reposiciones|clp }}</strong></div>
+<div class="line"><span>− Retiros registrados</span><strong>−{{ resumen.retiros|clp }}</strong></div>
+<div class="line total"><span>Efectivo esperado</span><strong>{{ resumen.efectivo_esperado|clp }}</strong></div>
+<p class="sub muted">Los pagos con tarjeta y transferencia figuran en el resumen de ventas, pero no se suman al dinero físico.</p>
+</section>
+<section class="panel">
+<h3>Movimientos de efectivo</h3>
+<p class="sub muted">Utiliza esta sección solo para retiros operativos o reposiciones reales durante el turno. Cada movimiento queda identificado en MySQL.</p>
+<div class="warning"><strong>Importante:</strong> No registres aquí la devolución del préstamo inicial de sencillo. Ese dinero se declara <strong>una sola vez</strong> en «Fondo de sencillo efectivamente devuelto», al cerrar la caja. Así no lo restamos dos veces.</div>
+<form method="post" autocomplete="off">
+{% csrf_token %}<input type="hidden" name="accion" value="movimiento">
+<div class="campo"><label for="tipo">Tipo de movimiento</label><select id="tipo" name="tipo" required>{% for valor, nombre in tipos_movimiento %}<option value="{{ valor }}">{{ nombre }}</option>{% endfor %}</select></div>
+<div class="campo"><label for="monto">Monto en pesos</label><input id="monto" type="number" name="monto" min="1" step="1" placeholder="Ejemplo: 10000" required></div>
+<div class="campo"><label for="motivo">Motivo obligatorio</label><textarea id="motivo" name="motivo" maxlength="500" placeholder="Ejemplo: retiro para gasto autorizado (no para devolver el fondo de sencillo)" required></textarea></div>
+<div id="confirmacion-retiro" class="muted-panel">
+  <label class="check" for="confirmar-retiro">
+    <input id="confirmar-retiro" type="checkbox" name="confirmar_retiro_operativo" value="si">
+    Confirmo que este retiro es operativo y NO corresponde a devolver el préstamo inicial de sencillo.
+  </label>
+</div>
+<button type="submit">Registrar movimiento</button>
+</form>
+{% if movimientos %}<h3 style="margin-top:25px">Últimos movimientos</h3>{% for m in movimientos %}<div class="item"><strong>{{ m.get_tipo_display }}: {{ m.monto|clp }}</strong><div class="sub muted">{{ m.registrado_en|date:"d/m/Y H:i" }} · {{ m.registrado_por.username }}</div><div class="sub">{{ m.motivo }}</div></div>{% endfor %}{% endif %}
+</section>
+</div>
+<div>
+<section class="panel">
+<h3>Contar y cerrar la caja</h3>
+<p class="sub muted">Cuenta todo el dinero físico que tienes en caja <strong>antes de separar el préstamo de sencillo</strong>. Después indica cuánto del fondo realmente devolverás <strong>en este cierre</strong>. Si ya hubo una devolución registrada erróneamente como retiro, contacta al Administrador antes de cerrar.</p>
+<form method="post" autocomplete="off" id="form-cierre">
+{% csrf_token %}<input type="hidden" name="accion" value="cerrar">
+<div class="campo"><label for="contado">Efectivo físico contado (pesos)</label><input id="contado" name="efectivo_contado" type="number" min="0" step="1" placeholder="Ejemplo: 73500" required value="{{ request.POST.efectivo_contado|default_if_none:'' }}"></div>
+<div class="campo"><label for="devuelto">Fondo de sencillo efectivamente devuelto (pesos)</label><input id="devuelto" name="fondo_devuelto" type="number" min="0" max="{{ turno.fondo_inicial }}" step="1" value="{% if request.POST.fondo_devuelto %}{{ request.POST.fondo_devuelto }}{% else %}{{ turno.fondo_inicial }}{% endif %}" required></div>
+<div class="muted-panel" aria-live="polite"><div class="line"><span>Fondo recibido al abrir</span><strong>{{ turno.fondo_inicial|clp }}</strong></div><div class="line"><span>Diferencia del arqueo</span><strong class="diferencia" id="diferencia">—</strong></div><div class="line"><span>Efectivo restante tras devolver el fondo</span><strong id="entregado">—</strong></div></div>
+<div class="campo"><label for="observaciones">Observaciones del cierre</label><textarea name="observaciones" id="observaciones" maxlength="2000" placeholder="Obligatorio si existe diferencia o devolución parcial">{{ request.POST.observaciones|default_if_none:'' }}</textarea></div>
+<div class="warning"><strong>Antes de confirmar:</strong> verifica el efectivo contado y declara la devolución del fondo <strong>solo aquí</strong>, sin registrarla también como retiro operativo. La operación cerrará el turno y bloqueará nuevos cobros en él.</div>
+<label class="check" for="confirmar"><input type="checkbox" id="confirmar" name="confirmar_cierre" value="si" required>Confirmo que conté el efectivo, verifiqué la devolución del fondo indicada y deseo cerrar este turno.</label>
+<button type="submit" style="margin-top:18px">Confirmar cierre definitivo</button>
+</form>
+</section>
+</div>
+</div>
+</main>
+<script>
+(function(){
+  const tipo=document.getElementById('tipo');
+  const bloque=document.getElementById('confirmacion-retiro');
+  const confirmar=document.getElementById('confirmar-retiro');
+  function alternarConfirmacionRetiro(){
+    const retiro=tipo.value==='RETIRO';
+    bloque.hidden=!retiro;
+    confirmar.disabled=!retiro;
+    confirmar.required=retiro;
+    if(!retiro){confirmar.checked=false;}
+  }
+  tipo.addEventListener('change',alternarConfirmacionRetiro);
+  alternarConfirmacionRetiro();
+  const contado=document.getElementById('contado');
+  const devuelto=document.getElementById('devuelto');
+  const diff=document.getElementById('diferencia');
+  const restante=document.getElementById('entregado');
+  const esperado = Number("{{ resumen.efectivo_esperado|default:0 }}");
+  const formato=(v)=>'$'+Math.abs(v).toLocaleString('es-CL');
+  function actualizar(){
+    const a=contado.value===''?NaN:Number(contado.value);
+    const b=devuelto.value===''?NaN:Number(devuelto.value);
+    if(!Number.isInteger(a)||a<0){diff.textContent='—';restante.textContent='—';return;}
+    const d=a-esperado;
+    diff.textContent=(d<0?'−':d>0?'+':'')+formato(d);
+    diff.style.color=d===0?'#216748':'#a85b08';
+    restante.textContent=Number.isInteger(b)&&b>=0&&b<=a?formato(a-b):'Revisa el fondo devuelto';
+  }
+  contado.addEventListener('input',actualizar);devuelto.addEventListener('input',actualizar);actualizar();
+})();
+</script>
+</body>
+</html>
